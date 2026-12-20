@@ -83,7 +83,7 @@ function TodaySummary() {
       <div className="flex flex-col items-center gap-5 p-5 sm:flex-row">
         <ProgressRing
           value={progress}
-          size={112}
+          size={100}
           stroke={9}
           label={`${Math.round(progress)}%`}
           sublabel={`of ${stats.targetHours}h`}
@@ -105,29 +105,23 @@ function TodaySummary() {
               label="Today's study target"
             />
           </div>
-          <dl className="mt-4 grid grid-cols-2 gap-3 text-[11px]">
+          <dl className="mt-4 grid grid-cols-3 gap-3 text-xs">
             <div>
-              <dt className="text-zinc-400 dark:text-zinc-500">Target</dt>
+              <dt className="text-zinc-500 dark:text-zinc-400">Target</dt>
               <dd className="mt-0.5 font-medium text-zinc-700 dark:text-zinc-300">
                 {stats.targetHours}h {stats.isToday ? 'today' : ''}
               </dd>
             </div>
             <div>
-              <dt className="text-zinc-400 dark:text-zinc-500">Sessions</dt>
+              <dt className="text-zinc-500 dark:text-zinc-400">Sessions</dt>
               <dd className="mt-0.5 font-medium text-zinc-700 dark:text-zinc-300">
                 {stats.sessionCount}
               </dd>
             </div>
             <div>
-              <dt className="text-zinc-400 dark:text-zinc-500">Remaining</dt>
+              <dt className="text-zinc-500 dark:text-zinc-400">Remaining</dt>
               <dd className="mt-0.5 font-medium text-zinc-700 dark:text-zinc-300">
                 {formatDuration(stats.remainingSec)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-zinc-400 dark:text-zinc-500">Status</dt>
-              <dd className="mt-0.5 font-medium text-zinc-700 dark:text-zinc-300">
-                {stats.studyMet ? 'Met' : 'Incomplete'}
               </dd>
             </div>
           </dl>
@@ -279,7 +273,7 @@ function ManualEntry() {
           </p>
         ) : null}
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[10px] leading-relaxed text-zinc-400 dark:text-zinc-500">
+          <p className="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
             Time is recorded exactly as you enter it.
           </p>
           <Button type="submit" disabled={!canLog} className="shrink-0">
@@ -531,7 +525,7 @@ function HistorySection({ selectedDate, setSelectedDate }) {
       </div>
 
       {recentKeys.length ? (
-        <div className="flex flex-wrap gap-1.5 px-5 pt-4">
+        <div className="grid grid-cols-7 gap-1 px-4 pt-4 sm:flex sm:flex-wrap sm:gap-1.5 sm:px-5">
           {recentKeys.map((key) => {
             const dayStats = computeDayStats(state, key, today)
             const active = key === selectedDate
@@ -541,7 +535,7 @@ function HistorySection({ selectedDate, setSelectedDate }) {
                 type="button"
                 onClick={() => setSelectedDate(key)}
                 className={cn(
-                  'flex min-w-[44px] flex-col items-center rounded-lg border px-1.5 py-1 text-[9px] transition-colors',
+                  'flex min-w-0 flex-col items-center rounded-lg border px-0.5 py-1.5 text-[11px] transition-colors sm:min-w-[44px] sm:px-1.5 sm:py-1',
                   active
                     ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                     : 'border-zinc-200 text-zinc-500 hover:border-zinc-300 dark:border-ink-700 dark:text-zinc-400',
@@ -569,7 +563,7 @@ function HistorySection({ selectedDate, setSelectedDate }) {
       <div className="p-5 pt-4">
         <div className="mb-4 grid grid-cols-3 gap-2 rounded-xl border border-zinc-200 p-3 dark:border-ink-700">
           <div>
-            <p className="text-[10px] uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+            <p className="text-[11px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
               Studied
             </p>
             <p className="tabular mt-0.5 text-sm font-semibold text-zinc-800 dark:text-zinc-200">
@@ -577,7 +571,7 @@ function HistorySection({ selectedDate, setSelectedDate }) {
             </p>
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+            <p className="text-[11px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
               Target
             </p>
             <p className="tabular mt-0.5 text-sm font-semibold text-zinc-800 dark:text-zinc-200">
@@ -585,7 +579,7 @@ function HistorySection({ selectedDate, setSelectedDate }) {
             </p>
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+            <p className="text-[11px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
               Remaining
             </p>
             <p className="tabular mt-0.5 text-sm font-semibold text-zinc-800 dark:text-zinc-200">
@@ -634,7 +628,7 @@ function HistorySection({ selectedDate, setSelectedDate }) {
                     size="icon"
                     onClick={() => setDeleting(session)}
                     aria-label={`Delete ${session.category} entry`}
-                    className="text-zinc-400 hover:text-red-500 dark:text-zinc-500 dark:hover:text-red-400"
+                    className="text-zinc-500 hover:text-red-500 dark:text-zinc-400 dark:hover:text-red-400"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
@@ -693,17 +687,17 @@ function PeriodCards() {
         return (
           <div
             key={period.label}
-            className="rounded-2xl border border-zinc-200/90 bg-white p-4 shadow-soft dark:border-ink-700 dark:bg-ink-850"
+            className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-soft dark:border-ink-700/80 dark:bg-ink-850"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
                 {period.label}
               </span>
-              <span className="text-[10px] text-zinc-400 dark:text-zinc-500">{period.sub}</span>
+              <span className="text-[11px] text-zinc-500 dark:text-zinc-400">{period.sub}</span>
             </div>
             <p className="tabular mt-2 text-xl font-semibold text-zinc-900 dark:text-zinc-50">
               {formatDuration(period.data.seconds)}
-              <span className="ml-1 text-xs font-normal text-zinc-400">
+              <span className="ml-1 text-xs font-normal text-zinc-500 dark:text-zinc-400">
                 / {Math.round(period.data.planned / 3600)}h
               </span>
             </p>
@@ -713,7 +707,7 @@ function PeriodCards() {
               tone={progress >= 100 ? 'emerald' : 'amber'}
               label={`${period.label} study progress`}
             />
-            <p className="mt-1.5 text-[10px] text-zinc-400 dark:text-zinc-500">
+            <p className="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
               {period.data.sessions} sessions · {period.data.fullDays} complete days
             </p>
           </div>
@@ -735,9 +729,8 @@ export function StudyTracker() {
   }, [today, selectedDate])
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <PageHeading
-        eyebrow="Strict hours"
         title="Study tracker"
         description="Log how many hours you studied and what you covered. The full daily target is required."
         action={
@@ -750,14 +743,14 @@ export function StudyTracker() {
 
       <TodaySummary />
 
-      <PeriodCards />
-
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <ManualEntry />
         <HistorySection selectedDate={selectedDate} setSelectedDate={setSelectedDate} />
       </div>
 
-      <p className="text-center text-[10px] leading-relaxed text-zinc-400 dark:text-zinc-600">
+      <PeriodCards />
+
+      <p className="mx-auto max-w-3xl text-center text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
         Targets are derived from the weekday in Asia/Kolkata. A day is only complete when the
         study target and at least one solved LeetCode problem are both recorded. Records are never
         reset automatically.

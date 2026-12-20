@@ -68,14 +68,14 @@ function difficultyTone(difficulty) {
 
 function StatCard({ label, value, sub, icon: Icon, accent }) {
   return (
-    <div className="rounded-2xl border border-zinc-200/90 bg-white p-4 shadow-soft dark:border-ink-700 dark:bg-ink-850">
+    <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-soft dark:border-ink-700/80 dark:bg-ink-850">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400 dark:text-zinc-500">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
           {label}
         </span>
         {Icon ? (
           <Icon
-            className={cn('h-3.5 w-3.5', accent ? 'text-emerald-500' : 'text-zinc-400 dark:text-zinc-500')}
+            className={cn('h-3.5 w-3.5', accent ? 'text-emerald-500' : 'text-zinc-500 dark:text-zinc-400')}
             aria-hidden="true"
           />
         ) : null}
@@ -178,7 +178,7 @@ function TodayCard() {
                   {problem.name}
                 </span>
                 {problem.topic ? (
-                  <span className="text-[10px] text-zinc-400 dark:text-zinc-500">{problem.topic}</span>
+                  <span className="text-[11px] text-zinc-500 dark:text-zinc-400">{problem.topic}</span>
                 ) : null}
               </li>
             ))}
@@ -196,7 +196,7 @@ function TodayCard() {
                   />
                 ) : null}
                 <span className="truncate">{problem.name}</span>
-                <span className="text-zinc-400 dark:text-zinc-600">attempted</span>
+                <span className="text-zinc-500 dark:text-zinc-400">attempted</span>
               </li>
             ))}
           </ul>
@@ -229,7 +229,7 @@ function StreakCard() {
         <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
           Longest: {streak.longest} days
         </p>
-        <p className="mt-3 text-[10px] leading-relaxed text-zinc-400 dark:text-zinc-500">
+        <p className="mt-3 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
           {streak.anchorMet
             ? 'Today is counted. Keep the chain unbroken.'
             : 'Solve one problem today to extend the streak.'}
@@ -495,31 +495,31 @@ function WeeklyMonthlyCard() {
       <div className="p-5">
         <div className="grid grid-cols-2 gap-3">
               <div className="rounded-xl border border-zinc-200 p-3 dark:border-ink-700">
-                <p className="text-[10px] uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+                <p className="text-[11px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
                   This week
                 </p>
                 <p className="tabular mt-1 text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
                   {currentWeek?.solved ?? 0}
                 </p>
-                <p className="mt-0.5 text-[10px] text-zinc-400 dark:text-zinc-500">
+                <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
                   {currentWeek?.label ?? '—'}
                 </p>
               </div>
               <div className="rounded-xl border border-zinc-200 p-3 dark:border-ink-700">
-                <p className="text-[10px] uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+                <p className="text-[11px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
                   This month
                 </p>
                 <p className="tabular mt-1 text-2xl font-semibold text-zinc-900 dark:text-zinc-50">
                   {currentMonth?.solved ?? 0}
                 </p>
-                <p className="mt-0.5 text-[10px] text-zinc-400 dark:text-zinc-500">
+                <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
                   {currentMonth?.label ?? '—'}
                 </p>
               </div>
             </div>
             {weeks.length > 1 ? (
               <div className="mt-4">
-                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400 dark:text-zinc-500">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
                   Recent weeks
                 </p>
                 <ul className="space-y-1.5">
@@ -777,12 +777,18 @@ function History() {
   const [status, setStatus] = useState('all')
   const [editing, setEditing] = useState(null)
   const [deleting, setDeleting] = useState(null)
+  const [visibleCount, setVisibleCount] = useState(7)
+
+  useEffect(() => {
+    setVisibleCount(7)
+  }, [query, difficulty, status])
 
   // Build history from the real day records, newest first, with filters applied.
   const groupsFromSummary = useMemo(() => {
     const normalized = query.trim().toLowerCase()
     return summaryGroups(state, today, { normalized, difficulty, status })
   }, [state, today, query, difficulty, status])
+  const visibleGroups = groupsFromSummary.slice(0, visibleCount)
 
   const toggleStatus = (dayKey, problem) => {
     dispatch({ type: 'TOGGLE_PROBLEM_STATUS', dateKey: dayKey, id: problem.id, today })
@@ -814,7 +820,7 @@ function History() {
       />
       <div className="flex flex-wrap gap-2 px-5 pt-4">
         <div className="relative min-w-40 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" />
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -850,8 +856,9 @@ function History() {
 
       <div className="p-5 pt-4">
         {groupsFromSummary.length ? (
+          <>
           <div className="space-y-6">
-            {groupsFromSummary.map((group) => (
+            {visibleGroups.map((group) => (
               <section key={group.key}>
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   <h3 className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
@@ -869,13 +876,13 @@ function History() {
                     <li
                       key={problem.id}
                       className={cn(
-                        'flex flex-wrap items-start gap-3 rounded-xl border p-3',
+                        'flex flex-col gap-3 rounded-xl border p-3 sm:flex-row sm:items-start',
                         problem.starred
                           ? 'border-amber-500/40 bg-amber-500/[0.04]'
                           : 'border-zinc-200 dark:border-ink-700',
                       )}
                     >
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 sm:flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           {isValidLeetCodeUrl(problem.url) ? (
                             <a
@@ -935,7 +942,7 @@ function History() {
                               'h-3.5 w-3.5',
                               problem.starred
                                 ? 'fill-amber-400 text-amber-500'
-                                : 'text-zinc-400 dark:text-zinc-500',
+                                : 'text-zinc-500 dark:text-zinc-400',
                             )}
                           />
                         </Button>
@@ -959,7 +966,7 @@ function History() {
                           size="icon"
                           onClick={() => setDeleting({ problem, dateKey: group.key })}
                           aria-label={`Delete ${problem.name}`}
-                          className="text-zinc-400 hover:text-red-500 dark:text-zinc-500 dark:hover:text-red-400"
+                          className="text-zinc-500 hover:text-red-500 dark:text-zinc-400 dark:hover:text-red-400"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -970,6 +977,21 @@ function History() {
               </section>
             ))}
           </div>
+          {groupsFromSummary.length > visibleCount ? (
+            <div className="mt-5 flex justify-center">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setVisibleCount((count) => count + 7)}
+              >
+                Show {Math.min(7, groupsFromSummary.length - visibleCount)} older days
+                <span className="text-zinc-500 dark:text-zinc-400">
+                  ({groupsFromSummary.length - visibleCount} remaining)
+                </span>
+              </Button>
+            </div>
+          ) : null}
+          </>
         ) : (
           <EmptyState
             icon={Code2}
@@ -1037,9 +1059,8 @@ export function LeetCodeTracker() {
   }).reduce((sum, g) => sum + g.problems.length, 0)
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <PageHeading
-        eyebrow="Daily minimum · 1 solved"
         title="LeetCode tracker"
         description="Attempted is not solved. Star tricky problems and note your mistakes so your next attempt is sharper."
         action={
@@ -1055,9 +1076,14 @@ export function LeetCodeTracker() {
         }
       />
 
-      <div className="grid gap-4 lg:grid-cols-[1.55fr_1fr]">
+      <div className="grid items-start gap-4 lg:grid-cols-[1.55fr_1fr]">
         <TodayCard />
         <StreakCard />
+      </div>
+
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <AddProblemForm />
+        <WeeklyMonthlyCard />
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -1071,11 +1097,6 @@ export function LeetCodeTracker() {
         <StatCard label="Easy" value={summary.difficulty.Easy} sub="solved" icon={CheckCircle2} />
         <StatCard label="Medium" value={summary.difficulty.Medium} sub="solved" icon={CheckCircle2} />
         <StatCard label="Hard" value={summary.difficulty.Hard} sub="solved" icon={CheckCircle2} />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <AddProblemForm />
-        <WeeklyMonthlyCard />
       </div>
 
       <History />

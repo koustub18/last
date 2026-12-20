@@ -6,7 +6,6 @@ import {
   Code2,
   Flame,
   Minus,
-  Play,
   Target,
   Timer,
   TrendingDown,
@@ -26,21 +25,20 @@ import {
   ButtonLink,
   Card,
   CardHeader,
-  InlineAlert,
   PageHeading,
   ProgressBar,
 } from '../components/ui.jsx'
 
 function StatCard({ label, value, sub, icon: Icon, accent = false }) {
   return (
-    <div className="rounded-2xl border border-zinc-200/90 bg-white p-4 shadow-soft dark:border-ink-700 dark:bg-ink-850">
+    <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-soft dark:border-ink-700/80 dark:bg-ink-850">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400 dark:text-zinc-500">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
           {label}
         </span>
         {Icon ? (
           <Icon
-            className={cn('h-3.5 w-3.5', accent ? 'text-emerald-500' : 'text-zinc-400 dark:text-zinc-500')}
+            className={cn('h-3.5 w-3.5', accent ? 'text-emerald-500' : 'text-zinc-500 dark:text-zinc-400')}
             aria-hidden="true"
           />
         ) : null}
@@ -61,7 +59,7 @@ function StreakCard({ label, data, icon: Icon, accent = 'emerald' }) {
         ? 'text-sky-500 bg-sky-500/10 border-sky-500/20'
         : 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20'
   return (
-    <div className="rounded-2xl border border-zinc-200/90 bg-white p-4 shadow-soft dark:border-ink-700 dark:bg-ink-850">
+    <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-soft dark:border-ink-700/80 dark:bg-ink-850">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">{label}</span>
         <span className={cn('grid h-7 w-7 place-items-center rounded-lg border', color)}>
@@ -76,7 +74,7 @@ function StreakCard({ label, data, icon: Icon, accent = 'emerald' }) {
           day{data.current === 1 ? '' : 's'}
         </span>
       </div>
-      <p className="mt-1 text-[10px] text-zinc-400 dark:text-zinc-500">
+      <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
         Longest {data.longest} · {data.anchorMet ? 'today counted' : 'today pending'}
       </p>
     </div>
@@ -98,7 +96,7 @@ function TaskRow({ met, icon: Icon, title, detail, href, action, badge }) {
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <Icon className="h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
+          <Icon className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
           <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{title}</p>
           {badge}
         </div>
@@ -152,7 +150,7 @@ function AchievementsPanel({ state, limit = 4 }) {
                   <p className="text-xs font-medium leading-snug text-zinc-800 dark:text-zinc-200">
                     {achievement.title}
                   </p>
-                  <p className="mt-0.5 text-[10px] text-zinc-400 dark:text-zinc-500">
+                  <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
                     {formatShort(achievement.date)}
                   </p>
                 </div>
@@ -161,7 +159,7 @@ function AchievementsPanel({ state, limit = 4 }) {
           </div>
         ) : (
           <div className="flex items-center gap-3 rounded-xl border border-dashed border-zinc-300 p-4 dark:border-ink-700">
-            <Target className="h-5 w-5 shrink-0 text-zinc-400 dark:text-zinc-500" />
+            <Target className="h-5 w-5 shrink-0 text-zinc-500 dark:text-zinc-400" />
             <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
               No milestones yet. Your first full day — study target and one solved problem —
               unlocks the first one.
@@ -175,7 +173,7 @@ function AchievementsPanel({ state, limit = 4 }) {
 
 function MissionStats({ summary }) {
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       <StatCard
         label="Days completed"
         value={summary.daysCompleted}
@@ -190,16 +188,10 @@ function MissionStats({ summary }) {
         icon={Target}
       />
       <StatCard
-        label="Planned study"
-        value={`${MISSION.plannedHours.toLocaleString('en-IN')}h`}
-        sub="8h weekdays · 10h weekends"
-        icon={Timer}
-      />
-      <StatCard
         label="Actual study"
         value={formatDuration(summary.actualSeconds)}
-        sub={`${summary.overallPercent.toFixed(1)}% of plan`}
-        icon={Play}
+        sub={`${summary.overallPercent.toFixed(1)}% of ${MISSION.plannedHours.toLocaleString('en-IN')}h plan`}
+        icon={Timer}
       />
       <StatCard
         label="Overall completion"
@@ -233,9 +225,10 @@ function ActiveView({ summary }) {
         : summary.dayNumber <= 1
           ? 'Baseline day'
           : 'On pace'
+  const hasActivity = summary.actualSeconds > 0 || summary.solvedTotal > 0
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <PageHeading
         eyebrow={`Day ${summary.dayNumber} of ${MISSION.totalDays}`}
         title={formatLong(today)}
@@ -244,7 +237,6 @@ function ActiveView({ summary }) {
             ? 'Both daily tasks are complete.'
             : 'The day is not complete yet.'
         }`}
-        action={<Badge tone="green">Asia/Kolkata</Badge>}
       />
 
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
@@ -252,8 +244,8 @@ function ActiveView({ summary }) {
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
             <ProgressRing
               value={progress}
-              size={132}
-              stroke={11}
+              size={120}
+              stroke={10}
               label={`${Math.round(progress)}%`}
               sublabel="of target"
               tone={todayStats.studyMet ? 'emerald' : progress > 0 ? 'amber' : 'red'}
@@ -296,18 +288,9 @@ function ActiveView({ summary }) {
                   label="Today's study progress"
                 />
               </div>
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-2 rounded-lg border border-zinc-200 px-2.5 py-1.5 dark:border-ink-700">
-                  <span className="text-[10px] uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-                    Daily score
-                  </span>
-                  <span className="tabular text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-                    {todayStats.score}
-                  </span>
-                  <span className="text-[10px] text-zinc-400">/ 100</span>
-                </div>
-                <ButtonLink href="#/study" size="sm" variant="secondary">
-                  <Timer className="h-3.5 w-3.5" />
+              <div className="mt-4">
+                <ButtonLink href="#/study">
+                  <Timer className="h-4 w-4" />
                   Log study time
                 </ButtonLink>
               </div>
@@ -316,44 +299,37 @@ function ActiveView({ summary }) {
         </Card>
 
         <Card className="p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400 dark:text-zinc-500">
-                Mission pace
-              </p>
-              <p
-                className={cn(
-                  'mt-2 flex items-center gap-1.5 text-lg font-semibold tracking-tight',
-                  paceTone === 'amber'
-                    ? 'text-amber-600 dark:text-amber-400'
-                    : paceTone === 'green'
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-zinc-700 dark:text-zinc-300',
-                )}
-              >
-                <PaceIcon className="h-4 w-4" aria-hidden="true" />
-                {paceLabel}
-              </p>
-            </div>
-            <Badge tone={paceTone === 'zinc' ? 'zinc' : paceTone}>
-              {summary.pace === 'behind' ? 'Falling behind' : summary.pace === 'ahead' ? 'Ahead' : 'Stable'}
-            </Badge>
-          </div>
-          <p className="mt-2 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
+            Mission pace
+          </p>
+          <p
+            className={cn(
+              'mt-2 flex items-center gap-1.5 text-lg font-semibold tracking-tight',
+              paceTone === 'amber'
+                ? 'text-amber-600 dark:text-amber-400'
+                : paceTone === 'green'
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-zinc-700 dark:text-zinc-300',
+            )}
+          >
+            <PaceIcon className="h-4 w-4" aria-hidden="true" />
+            {paceLabel}
+          </p>
+          <p className="mt-1.5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
             {summary.dayNumber <= 1
               ? 'Pace is measured from completed days. Protect today and the baseline starts tomorrow.'
               : `${formatDuration(summary.actualThroughYesterdayHours * 3600)} logged vs ${formatDuration(summary.plannedThroughYesterdayHours * 3600)} planned through yesterday.`}
           </p>
 
           <div className="mt-5 space-y-2">
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-xs">
               <span className="text-zinc-500 dark:text-zinc-400">Mission progress</span>
               <span className="tabular font-medium text-zinc-700 dark:text-zinc-300">
                 {summary.overallPercent.toFixed(1)}%
               </span>
             </div>
             <ProgressBar value={summary.overallPercent} label="Mission progress" />
-            <div className="flex items-center justify-between pt-1 text-[10px] text-zinc-400 dark:text-zinc-500">
+            <div className="flex items-center justify-between pt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
               <span>
                 {formatDuration(summary.actualSeconds)} / {MISSION.plannedHours.toLocaleString('en-IN')}h
               </span>
@@ -366,12 +342,12 @@ function ActiveView({ summary }) {
 
       <Card
         className={cn(
-          'overflow-hidden border',
-          todayStats.complete ? 'border-emerald-500/30' : 'border-amber-500/30',
+          'overflow-hidden',
+          todayStats.complete && 'border-emerald-500/30',
         )}
       >
         <CardHeader
-          title={todayStats.complete ? 'All daily tasks complete' : 'Today is not complete'}
+          title="Today's tasks"
           subtitle={
             todayStats.complete
               ? 'Study target and a solved problem are both recorded.'
@@ -383,19 +359,7 @@ function ActiveView({ summary }) {
             </Badge>
           }
         />
-        {!todayStats.complete ? (
-          <div className="px-5 pt-4">
-            <InlineAlert
-              tone={todayStats.studyMet ? 'amber' : 'red'}
-              title={todayStats.studyMet ? 'Day not complete yet' : 'Study target is incomplete'}
-            >
-              {todayStats.studyMet
-                ? 'A day only counts when both mandatory tasks are complete.'
-                : `${formatDuration(todayStats.remainingSec)} of study remain. Do not mark this day done early.`}
-            </InlineAlert>
-          </div>
-        ) : null}
-        <div className="mt-3 divide-y divide-zinc-100 dark:divide-ink-800">
+        <div className="mt-4 divide-y divide-zinc-100 dark:divide-ink-800">
           <TaskRow
             met={todayStats.studyMet}
             icon={Timer}
@@ -431,35 +395,39 @@ function ActiveView({ summary }) {
         </div>
       </Card>
 
-      <MissionStats summary={summary} />
+      {hasActivity ? (
+        <>
+          <MissionStats summary={summary} />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <StreakCard label="Study streak" data={summary.streaks.study} icon={Flame} />
-        <StreakCard
-          label="LeetCode streak"
-          data={summary.streaks.leetcode}
-          icon={Code2}
-          accent="blue"
-        />
-        <div className="rounded-2xl border border-zinc-200/90 bg-white p-4 shadow-soft dark:border-ink-700 dark:bg-ink-850">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
-              Weekly consistency
-            </span>
-            <span className="grid h-7 w-7 place-items-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
-              <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            </span>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <StreakCard label="Study streak" data={summary.streaks.study} icon={Flame} />
+            <StreakCard
+              label="LeetCode streak"
+              data={summary.streaks.leetcode}
+              icon={Code2}
+              accent="blue"
+            />
+            <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-soft dark:border-ink-700/80 dark:bg-ink-850">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                  Weekly consistency
+                </span>
+                <span className="grid h-7 w-7 place-items-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
+                  <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              </div>
+              <div className="mt-2 flex items-baseline gap-1.5">
+                <span className="tabular text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+                  {summary.weekly.percent}%
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                {summary.weekly.complete} of {summary.weekly.elapsed} full days this week
+              </p>
+            </div>
           </div>
-          <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="tabular text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-              {summary.weekly.percent}%
-            </span>
-          </div>
-          <p className="mt-1 text-[10px] text-zinc-400 dark:text-zinc-500">
-            {summary.weekly.complete} of {summary.weekly.elapsed} full days this week
-          </p>
-        </div>
-      </div>
+        </>
+      ) : null}
 
       <AchievementsPanel state={state} />
     </div>
@@ -499,13 +467,13 @@ function EndedView({ summary, state }) {
                 <p className="tabular text-lg font-semibold text-zinc-900 dark:text-zinc-100">
                   {summary.streaks.study.longest}
                 </p>
-                <p className="text-[10px] text-zinc-500 dark:text-zinc-400">longest study streak</p>
+                <p className="text-[11px] text-zinc-500 dark:text-zinc-400">longest study streak</p>
               </div>
               <div>
                 <p className="tabular text-lg font-semibold text-zinc-900 dark:text-zinc-100">
                   {summary.streaks.leetcode.longest}
                 </p>
-                <p className="text-[10px] text-zinc-500 dark:text-zinc-400">longest LeetCode streak</p>
+                <p className="text-[11px] text-zinc-500 dark:text-zinc-400">longest LeetCode streak</p>
               </div>
             </div>
             <div className="mt-4">

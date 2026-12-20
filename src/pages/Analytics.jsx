@@ -68,14 +68,14 @@ function useChartTheme() {
 
 function StatCard({ label, value, sub, icon: Icon, accent }) {
   return (
-    <div className="rounded-2xl border border-zinc-200/90 bg-white p-4 shadow-soft dark:border-ink-700 dark:bg-ink-850">
+    <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-soft dark:border-ink-700/80 dark:bg-ink-850">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400 dark:text-zinc-500">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
           {label}
         </span>
         {Icon ? (
           <Icon
-            className={cn('h-3.5 w-3.5', accent ? 'text-emerald-500' : 'text-zinc-400 dark:text-zinc-500')}
+            className={cn('h-3.5 w-3.5', accent ? 'text-emerald-500' : 'text-zinc-500 dark:text-zinc-400')}
             aria-hidden="true"
           />
         ) : null}
@@ -101,7 +101,7 @@ function DailyChart() {
   return (
     <div className="h-[250px] w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -18 }}>
+        <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={theme.grid} vertical={false} />
           <XAxis
             dataKey="label"
@@ -129,6 +129,7 @@ function DailyChart() {
             fill={theme.emerald}
             radius={[4, 4, 0, 0]}
             maxBarSize={26}
+            isAnimationActive={false}
           />
           <Line
             type="stepAfter"
@@ -138,6 +139,7 @@ function DailyChart() {
             strokeWidth={1.5}
             strokeDasharray="4 3"
             dot={false}
+            isAnimationActive={false}
           />
         </ComposedChart>
       </ResponsiveContainer>
@@ -155,7 +157,7 @@ function WeeklyChart() {
   return (
     <div className="h-[250px] w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={weeks} margin={{ top: 8, right: 8, bottom: 0, left: -18 }}>
+        <ComposedChart data={weeks} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={theme.grid} vertical={false} />
           <XAxis
             dataKey="shortLabel"
@@ -176,7 +178,14 @@ function WeeklyChart() {
             formatter={(value, name) => [`${Number(value).toFixed(1)}h`, name]}
           />
           <Legend wrapperStyle={{ fontSize: 11 }} />
-          <Bar dataKey="hours" name="Studied" fill={theme.emerald} radius={[4, 4, 0, 0]} maxBarSize={30} />
+          <Bar
+            dataKey="hours"
+            name="Studied"
+            fill={theme.emerald}
+            radius={[4, 4, 0, 0]}
+            maxBarSize={30}
+            isAnimationActive={false}
+          />
           <Line
             type="monotone"
             dataKey="planned"
@@ -185,6 +194,7 @@ function WeeklyChart() {
             strokeWidth={1.5}
             strokeDasharray="4 3"
             dot={false}
+            isAnimationActive={false}
           />
         </ComposedChart>
       </ResponsiveContainer>
@@ -207,7 +217,7 @@ function LeetCodeChart() {
   return (
     <div className="h-[250px] w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={weeks} margin={{ top: 8, right: 8, bottom: 0, left: -22 }}>
+        <BarChart data={weeks} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke={theme.grid} vertical={false} />
           <XAxis
             dataKey="shortLabel"
@@ -227,9 +237,9 @@ function LeetCodeChart() {
             labelFormatter={(label, payload) => payload?.[0]?.payload?.label ?? label}
           />
           <Legend wrapperStyle={{ fontSize: 11 }} />
-          <Bar dataKey="easy" name="Easy" stackId="a" fill={theme.emerald} maxBarSize={30} />
-          <Bar dataKey="medium" name="Medium" stackId="a" fill={theme.amber} maxBarSize={30} />
-          <Bar dataKey="hard" name="Hard" stackId="a" fill={theme.red} radius={[4, 4, 0, 0]} maxBarSize={30} />
+          <Bar dataKey="easy" name="Easy" stackId="a" fill={theme.emerald} maxBarSize={30} isAnimationActive={false} />
+          <Bar dataKey="medium" name="Medium" stackId="a" fill={theme.amber} maxBarSize={30} isAnimationActive={false} />
+          <Bar dataKey="hard" name="Hard" stackId="a" fill={theme.red} radius={[4, 4, 0, 0]} maxBarSize={30} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -246,7 +256,7 @@ function CumulativeChart() {
   return (
     <div className="h-[260px] w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -14 }}>
+        <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <defs>
             <linearGradient id="actualFill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={theme.emerald} stopOpacity={0.28} />
@@ -282,6 +292,7 @@ function CumulativeChart() {
             strokeWidth={2}
             fill="url(#actualFill)"
             dot={false}
+            isAnimationActive={false}
           />
           <Line
             type="monotone"
@@ -291,6 +302,7 @@ function CumulativeChart() {
             strokeWidth={1.5}
             strokeDasharray="4 3"
             dot={false}
+            isAnimationActive={false}
           />
         </ComposedChart>
       </ResponsiveContainer>
@@ -331,6 +343,7 @@ function CategoryChart() {
                     outerRadius={78}
                     paddingAngle={2}
                     stroke="none"
+                    isAnimationActive={false}
                   >
                     {nonZero.map((entry) => (
                       <Cell key={entry.id} fill={entry.color} />
@@ -391,11 +404,11 @@ function StreaksCard() {
                 <span className="tabular text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                   {row.data.current}
                 </span>
-                <span className="text-[10px] text-zinc-400 dark:text-zinc-500">current</span>
+                <span className="text-[11px] text-zinc-500 dark:text-zinc-400">current</span>
                 <span className="tabular text-xs text-zinc-500 dark:text-zinc-400">
                   {row.data.longest}
                 </span>
-                <span className="text-[10px] text-zinc-400 dark:text-zinc-500">longest</span>
+                <span className="text-[11px] text-zinc-500 dark:text-zinc-400">longest</span>
               </li>
             )
           })}
@@ -408,7 +421,7 @@ function StreaksCard() {
             </span>
           </div>
           <ProgressBar value={summary.weekly.percent} className="mt-2 h-1.5" label="Weekly consistency" />
-          <p className="mt-1.5 text-[10px] text-zinc-400 dark:text-zinc-500">
+          <p className="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
             {summary.weekly.complete} of {summary.weekly.elapsed} elapsed days this week were fully
             complete.
           </p>
@@ -458,15 +471,14 @@ function MonthlyCard() {
 export function Analytics() {
   const { summary } = useApp()
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <PageHeading
-        eyebrow="Honest numbers"
         title="Analytics"
         description="Every chart is derived from recorded sessions and solved problems. No mock data."
         action={<Badge tone="zinc">Read-only</Badge>}
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard
           label="Actual study"
           value={formatDuration(summary.actualSeconds)}
@@ -491,13 +503,6 @@ export function Analytics() {
           value={summary.solvedTotal}
           sub={`${summary.attemptedTotal} attempted excluded`}
           icon={Code2}
-        />
-        <StatCard
-          label="Weekly consistency"
-          value={`${summary.weekly.percent}%`}
-          sub={`${summary.weekly.complete}/${summary.weekly.elapsed} full days`}
-          icon={Flame}
-          accent
         />
       </div>
 

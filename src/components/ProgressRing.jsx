@@ -55,7 +55,7 @@ export function ProgressRing({
           {label ?? `${Math.round(clamped)}%`}
         </span>
         {sublabel ? (
-          <span className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+          <span className="mt-0.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
             {sublabel}
           </span>
         ) : null}

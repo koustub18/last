@@ -26,14 +26,14 @@ export const NAV_ITEMS = [
 function Brand() {
   return (
     <a href="#/dashboard" className="flex items-center gap-2.5" aria-label="DSA Mission dashboard">
-      <span className="grid h-9 w-9 place-items-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 font-mono text-[10px] font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
+      <span className="grid h-9 w-9 place-items-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 font-mono text-[11px] font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
         DSA
       </span>
       <span className="leading-tight">
         <span className="block text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
           Mission 161
         </span>
-        <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-400 dark:text-zinc-500">
+        <span className="block text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
           Discipline tracker
         </span>
       </span>
@@ -84,9 +84,9 @@ function Sidebar({ route }) {
         })}
       </nav>
       <div className="space-y-3 px-3 pb-4">
-        <div className="rounded-xl border border-zinc-200 bg-white p-3 dark:border-ink-700 dark:bg-ink-850">
+        <div className="rounded-xl border border-zinc-200 bg-white p-3 dark:border-ink-700/80 dark:bg-ink-850">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400 dark:text-zinc-500">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
               Mission progress
             </span>
             <span className="tabular text-xs font-semibold text-emerald-600 dark:text-emerald-400">
@@ -97,11 +97,11 @@ function Sidebar({ route }) {
           <p className="mt-2 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
             {formatDuration(summary.actualSeconds)} of {MISSION.plannedHours.toLocaleString('en-IN')}h
           </p>
-          <p className="mt-0.5 text-[10px] text-zinc-400 dark:text-zinc-500">
+          <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
             {summary.phase === 'ended' ? 'Final record' : `${summary.daysRemaining} days remaining`}
           </p>
         </div>
-        <p className="px-1 text-[10px] leading-relaxed text-zinc-400 dark:text-zinc-600">
+        <p className="px-1 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
           Local-first · Asia/Kolkata
         </p>
       </div>
@@ -114,7 +114,7 @@ function TopBar() {
   const isDark = state.settings.theme !== 'light'
   return (
     <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-zinc-50/85 backdrop-blur-md dark:border-ink-800 dark:bg-ink-950/85">
-      <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <div className="lg:hidden">
             <Brand />
@@ -135,7 +135,7 @@ function TopBar() {
             }
             aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
             title={isDark ? 'Light theme' : 'Dark theme'}
-            className="grid h-9 w-9 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-ink-800 dark:hover:text-zinc-100"
+            className="grid h-10 w-10 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-ink-800 dark:hover:text-zinc-100"
           >
             {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -151,7 +151,7 @@ function MobileNav({ route }) {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200 bg-white/95 backdrop-blur-md safe-bottom lg:hidden dark:border-ink-800 dark:bg-ink-950/95"
       aria-label="Primary navigation"
     >
-      <div className="grid grid-cols-5 px-1 pt-1">
+      <div className="grid grid-cols-5 gap-0.5 px-1.5 pt-1.5">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon
           const active = route === item.id
@@ -161,13 +161,23 @@ function MobileNav({ route }) {
               href={`#/${item.id}`}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'flex flex-col items-center gap-0.5 rounded-lg px-0.5 py-1.5 text-[9px] font-medium transition-colors',
+                'flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1 text-[10px] font-medium transition-colors',
                 active
                   ? 'text-emerald-600 dark:text-emerald-400'
-                  : 'text-zinc-400 hover:text-zinc-600 dark:text-zinc-500 dark:hover:text-zinc-300',
+                  : 'text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200',
               )}
             >
-              <Icon className={cn('h-[18px] w-[18px]', active && 'stroke-[2.25]')} aria-hidden="true" />
+              <span
+                className={cn(
+                  'grid h-7 w-11 place-items-center rounded-lg transition-colors',
+                  active && 'bg-emerald-500/10',
+                )}
+              >
+                <Icon
+                  className={cn('h-[18px] w-[18px]', active && 'stroke-[2.25]')}
+                  aria-hidden="true"
+                />
+              </span>
               {item.short}
             </a>
           )
@@ -206,7 +216,7 @@ export function Layout({ route, children }) {
         <StorageErrorBanner />
         <main
           id="main"
-          className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8"
+          className="mx-auto w-full max-w-6xl px-4 pb-32 pt-6 sm:px-6 lg:px-8 lg:pb-14 lg:pt-8"
         >
           {children}
         </main>

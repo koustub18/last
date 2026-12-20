@@ -54,42 +54,47 @@ function ThemeSection() {
   return (
     <Section
       title="Appearance"
-      subtitle="Dark is the default. The choice is saved with your data."
+      subtitle="Dark is the default. Your choice is saved with your data."
       icon={Moon}
     >
-      <div className="grid grid-cols-2 gap-3">
-        {[
-          { id: 'dark', label: 'Dark', icon: Moon, description: 'Default, focused' },
-          { id: 'light', label: 'Light', icon: Sun, description: 'Optional' },
-        ].map((option) => {
-          const Icon = option.icon
-          const active = current === option.id
-          return (
-            <button
-              key={option.id}
-              type="button"
-              onClick={() => dispatch({ type: 'SET_SETTINGS', patch: { theme: option.id } })}
-              aria-pressed={active}
-              className={cn(
-                'flex flex-col items-start gap-2 rounded-xl border p-3 text-left transition-colors',
-                active
-                  ? 'border-emerald-500/40 bg-emerald-500/[0.06]'
-                  : 'border-zinc-200 hover:border-zinc-300 dark:border-ink-700 dark:hover:border-ink-600',
-              )}
-            >
-              <span className="flex w-full items-center justify-between">
-                <Icon className={cn('h-4 w-4', active ? 'text-emerald-500' : 'text-zinc-400')} />
-                {active ? <Check className="h-4 w-4 text-emerald-500" /> : null}
-              </span>
-              <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">Theme</p>
+          <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+            Switch between the focused dark view and a bright light view.
+          </p>
+        </div>
+        <div
+          className="inline-flex rounded-xl border border-zinc-200 bg-zinc-100/70 p-1 dark:border-ink-700 dark:bg-ink-900"
+          role="group"
+          aria-label="Theme"
+        >
+          {[
+            { id: 'dark', label: 'Dark', icon: Moon },
+            { id: 'light', label: 'Light', icon: Sun },
+          ].map((option) => {
+            const Icon = option.icon
+            const active = current === option.id
+            return (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => dispatch({ type: 'SET_SETTINGS', patch: { theme: option.id } })}
+                aria-pressed={active}
+                className={cn(
+                  'inline-flex h-10 items-center gap-2 rounded-lg px-3 text-xs font-medium transition-colors',
+                  active
+                    ? 'bg-white text-zinc-900 shadow-sm dark:bg-ink-750 dark:text-zinc-50'
+                    : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200',
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                 {option.label}
-              </span>
-              <span className="text-[10px] text-zinc-400 dark:text-zinc-500">
-                {option.description}
-              </span>
-            </button>
-          )
-        })}
+                {active ? <Check className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" /> : null}
+              </button>
+            )
+          })}
+        </div>
       </div>
     </Section>
   )
@@ -210,7 +215,7 @@ function RemindersSection() {
         </div>
 
         <div>
-          <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400 dark:text-zinc-500">
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
             Reminder times (IST)
           </p>
           <div className="flex flex-wrap gap-2">
@@ -219,12 +224,12 @@ function RemindersSection() {
                 key={time}
                 className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 px-2.5 py-1 text-[11px] text-zinc-600 dark:border-ink-700 dark:text-zinc-300"
               >
-                <Clock3 className="h-3 w-3 text-zinc-400" />
+                <Clock3 className="h-3 w-3 text-zinc-500 dark:text-zinc-400" />
                 {time}
                 <button
                   type="button"
                   onClick={() => removeTime(time)}
-                  className="ml-0.5 rounded-full p-0.5 text-zinc-400 hover:bg-zinc-100 hover:text-red-500 dark:hover:bg-ink-800"
+                  className="ml-0.5 grid h-6 w-6 place-items-center rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-red-500 dark:hover:bg-ink-800"
                   aria-label={`Remove ${time} reminder`}
                 >
                   <X className="h-3 w-3" />
@@ -247,10 +252,9 @@ function RemindersSection() {
           </div>
         </div>
 
-        <InlineAlert tone="amber" title="Browser notifications are not background push">
-          They are sent only while this tab is open. A service worker plus push backend would be
-          required for reminders when the site is closed — that is not implemented. Dashboard
-          alerts remain visible whenever you open the app.
+        <InlineAlert tone="amber" title="This tab must stay open">
+          Browser notifications are sent only while this tab is open. In-app alerts remain visible
+          on the dashboard whenever you open the app.
         </InlineAlert>
       </div>
     </Section>
@@ -337,7 +341,6 @@ function DataSection() {
       title="Data & backup"
       subtitle="Everything lives in this browser's LocalStorage. Export JSON regularly."
       icon={Database}
-      action={<Badge tone={exportAge === null || exportAge > 7 ? 'amber' : 'green'}>{lastExportLabel}</Badge>}
     >
       <div className="space-y-4">
         <div className="grid grid-cols-3 gap-2 rounded-xl border border-zinc-200 p-3 text-center dark:border-ink-700">
@@ -348,7 +351,7 @@ function DataSection() {
           ].map(([label, value]) => (
             <div key={label}>
               <p className="tabular text-lg font-semibold text-zinc-900 dark:text-zinc-50">{value}</p>
-              <p className="text-[9px] uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
+              <p className="text-[11px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
                 {label}
               </p>
             </div>
@@ -380,22 +383,27 @@ function DataSection() {
           </InlineAlert>
         ) : null}
 
-        <InlineAlert
-          tone={exportAge === null || exportAge > 7 ? 'amber' : 'blue'}
-          title={exportAge === null ? 'No backup yet' : exportAge > 7 ? 'Backup is getting old' : 'Backup is recent'}
-        >
-          {exportAge === null
-            ? 'Export a JSON file now. LocalStorage can be lost if browser data is cleared.'
-            : exportAge > 7
-              ? `Your last export was ${exportAge} days ago. Export a fresh copy.`
-              : `Last export: ${lastExportLabel}. Keep the file outside this browser.`}
-        </InlineAlert>
+        {exportAge !== null && exportAge <= 7 ? (
+          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+            Last export: {lastExportLabel}. Keep the backup file somewhere safe.
+          </p>
+        ) : null}
 
-        <div className="rounded-xl border border-red-500/20 bg-red-500/[0.04] p-3">
-          <p className="text-xs font-medium text-red-700 dark:text-red-400">Danger zone</p>
-          <p className="mt-1 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-            Reset deletes every record, achievement, and setting in this browser. Export
-            first. This action cannot be undone.
+        {exportAge === null || exportAge > 7 ? (
+          <InlineAlert tone="amber" title={exportAge === null ? 'No backup yet' : 'Backup is getting old'}>
+            {exportAge === null
+              ? 'Export a JSON file now. LocalStorage can be lost if browser data is cleared.'
+              : `Your last export was ${exportAge} days ago. Export a fresh copy.`}
+          </InlineAlert>
+        ) : null}
+
+        <details className="group rounded-xl border border-red-500/20 bg-red-500/[0.03] p-3">
+          <summary className="cursor-pointer select-none text-xs font-medium text-red-700 dark:text-red-400">
+            Danger zone
+          </summary>
+          <p className="mt-2 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+            Reset deletes every record, achievement, and setting in this browser. Export first.
+            This action cannot be undone.
           </p>
           <Button
             variant="danger"
@@ -409,7 +417,7 @@ function DataSection() {
             <Trash2 className="h-3.5 w-3.5" />
             Reset all data
           </Button>
-        </div>
+        </details>
       </div>
 
       <Modal
@@ -506,7 +514,7 @@ function MissionSection() {
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-[10px] leading-relaxed text-zinc-400 dark:text-zinc-500">
+      <p className="mt-3 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
         A day is only complete when the full study target and at least one solved LeetCode problem
         are both recorded. {summary.daysCompleted} of {summary.elapsedDays} elapsed days are
         complete.
@@ -522,36 +530,27 @@ function AboutSection() {
       subtitle="Personal discipline tool, not a SaaS."
       icon={Database}
     >
-      <ul className="space-y-2 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-        <li>· Local-first: no account, no server database, no analytics.</li>
-        <li>· Records are stored per date and never automatically reset.</li>
-        <li>· Export JSON regularly; LocalStorage is not a multi-device sync service.</li>
-        <li>· Everything is stored locally in this browser; no account or sync.</li>
-        <li>· Browser notifications only run while the tab is open.</li>
-      </ul>
+      <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+        Records live only in this browser. There is no account, server, sync, or analytics, and
+        records are never reset automatically. Export a JSON backup regularly. Browser
+        notifications only run while this tab is open.
+      </p>
     </Section>
   )
 }
 
 export function Settings() {
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-3xl space-y-5 sm:space-y-6">
       <PageHeading
-        eyebrow="Configuration"
         title="Settings"
         description="Theme, reminders, backups, and the strict rules behind every calculation."
       />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="space-y-4">
-          <ThemeSection />
-          <MissionSection />
-        </div>
-        <div className="space-y-4">
-          <RemindersSection />
-          <DataSection />
-          <AboutSection />
-        </div>
-      </div>
+      <ThemeSection />
+      <RemindersSection />
+      <DataSection />
+      <MissionSection />
+      <AboutSection />
     </div>
   )
 }

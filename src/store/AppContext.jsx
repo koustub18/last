@@ -43,7 +43,7 @@ export function AppProvider({ children }) {
 
   const notify = useCallback((title, description = '', tone = 'info') => {
     const id = uid()
-    setToasts((current) => [...current.slice(-2), { id, title, description, tone }])
+    setToasts((current) => [...current.slice(-1), { id, title, description, tone }])
     const timer = setTimeout(() => {
       setToasts((current) => current.filter((t) => t.id !== id))
     }, 4800)

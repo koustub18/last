@@ -6,7 +6,7 @@ export function Card({ className, children, ...props }) {
   return (
     <section
       className={cn(
-        'rounded-2xl border border-zinc-200/90 bg-white shadow-soft dark:border-ink-700 dark:bg-ink-850',
+        'rounded-2xl border border-zinc-200/80 bg-white shadow-soft dark:border-ink-700/80 dark:bg-ink-850',
         className,
       )}
       {...props}
@@ -33,20 +33,20 @@ export function CardHeader({ title, subtitle, action, className, icon: Icon }) {
   )
 }
 
-export function PageHeading({ title, description, action, eyebrow }) {
+export function PageHeading({ title, description, action, eyebrow, className }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className={cn('mb-7 flex flex-wrap items-end justify-between gap-4', className)}>
       <div className="min-w-0">
         {eyebrow ? (
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-600 dark:text-emerald-400">
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-600 dark:text-emerald-400">
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 sm:text-[28px] dark:text-zinc-50">
+        <h1 className="text-[26px] font-semibold leading-tight tracking-tight text-zinc-900 sm:text-[30px] dark:text-zinc-50">
           {title}
         </h1>
         {description ? (
-          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
             {description}
           </p>
         ) : null}
@@ -77,10 +77,10 @@ const buttonHover = {
 }
 
 const buttonSizes = {
-  sm: 'h-8 gap-1.5 rounded-lg px-2.5 text-xs',
+  sm: 'h-10 gap-1.5 rounded-lg px-3 text-xs',
   md: 'h-10 gap-2 rounded-xl px-4 text-sm',
   lg: 'h-11 gap-2 rounded-xl px-5 text-sm',
-  icon: 'h-9 w-9 rounded-lg',
+  icon: 'h-10 w-10 rounded-lg',
 }
 
 export function Button({
@@ -196,7 +196,7 @@ export function Field({ label, hint, error, children, htmlFor, className }) {
           {error}
         </p>
       ) : hint ? (
-        <p className="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-500">{hint}</p>
+        <p className="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">{hint}</p>
       ) : null}
     </div>
   )
@@ -206,12 +206,12 @@ const fieldClass =
   'w-full rounded-xl border border-zinc-300 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 transition-colors hover:border-zinc-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-ink-700 dark:bg-ink-900 dark:text-zinc-100 dark:hover:border-ink-600'
 
 export function Input({ className, ...props }) {
-  return <input className={cn(fieldClass, 'h-10', className)} {...props} />
+  return <input className={cn(fieldClass, 'h-11', className)} {...props} />
 }
 
 export function Select({ className, children, ...props }) {
   return (
-    <select className={cn(fieldClass, 'h-10 pr-8', className)} {...props}>
+    <select className={cn(fieldClass, 'h-11 pr-8', className)} {...props}>
       {children}
     </select>
   )
@@ -246,8 +246,8 @@ export function Toggle({ checked, onChange, disabled = false, label, description
         <span
           aria-hidden="true"
           className={cn(
-            'text-[10px] font-semibold uppercase tracking-wide',
-            checked ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-400 dark:text-zinc-500',
+            'text-[11px] font-semibold uppercase tracking-wide',
+            checked ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-500 dark:text-zinc-400',
           )}
         >
           {checked ? 'On' : 'Off'}
@@ -303,8 +303,30 @@ export function Modal({ open, onClose, title, description, children, footer, siz
 
   useEffect(() => {
     if (!open) return undefined
+    const previousFocus = document.activeElement
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') onCloseRef.current?.()
+      if (event.key === 'Escape') {
+        onCloseRef.current?.()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const panel = panelRef.current
+      if (!panel) return
+      const focusable = [
+        ...panel.querySelectorAll(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ].filter((node) => node.getClientRects().length > 0)
+      if (!focusable.length) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === panel)) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
     }
     document.addEventListener('keydown', onKeyDown)
     const previousOverflow = document.body.style.overflow
@@ -319,6 +341,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
       document.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = previousOverflow
       clearTimeout(timer)
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus()
     }
   }, [open])
 
@@ -338,7 +361,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         aria-modal="true"
         aria-labelledby={titleId}
         className={cn(
-          'relative max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-zinc-200 bg-white p-5 shadow-2xl outline-none animate-fade-up sm:rounded-2xl dark:border-ink-700 dark:bg-ink-850',
+          'relative max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-zinc-200 bg-white p-5 shadow-xl outline-none animate-fade-up sm:rounded-2xl dark:border-ink-700/80 dark:bg-ink-850',
           size === 'lg' ? 'sm:max-w-2xl' : 'sm:max-w-lg',
         )}
       >
@@ -357,7 +380,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-ink-800 dark:hover:text-zinc-200"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-ink-800 dark:hover:text-zinc-200"
           >
             <X className="h-4 w-4" />
           </button>
@@ -372,7 +395,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
 export function EmptyState({ icon: Icon = Info, title, description, children }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 px-5 py-10 text-center dark:border-ink-700">
-      <div className="mb-3 grid h-10 w-10 place-items-center rounded-full bg-zinc-100 text-zinc-400 dark:bg-ink-800 dark:text-zinc-500">
+      <div className="mb-3 grid h-10 w-10 place-items-center rounded-full bg-zinc-100 text-zinc-500 dark:bg-ink-800 dark:text-zinc-400">
         <Icon className="h-5 w-5" aria-hidden="true" />
       </div>
       <h3 className="text-sm font-medium text-zinc-800 dark:text-zinc-200">{title}</h3>
@@ -397,7 +420,7 @@ export function ToastViewport({ toasts, onDismiss }) {
   if (!toasts.length) return null
   return (
     <div
-      className="pointer-events-none fixed inset-x-4 bottom-20 z-[80] flex flex-col gap-2 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[360px]"
+      className="pointer-events-none fixed inset-x-4 top-[4.75rem] z-[80] flex flex-col gap-2 sm:inset-x-auto sm:bottom-5 sm:right-5 sm:top-auto sm:w-[360px]"
       aria-live="polite"
       role="status"
     >
@@ -424,7 +447,7 @@ export function ToastViewport({ toasts, onDismiss }) {
               type="button"
               onClick={() => onDismiss(toast.id)}
               aria-label="Dismiss notification"
-              className="rounded-md p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-ink-700 dark:hover:text-zinc-200"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-ink-800 dark:hover:text-zinc-200"
             >
               <X className="h-3.5 w-3.5" />
             </button>

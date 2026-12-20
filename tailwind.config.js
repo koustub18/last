@@ -20,7 +20,7 @@ export default {
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       boxShadow: {
-        soft: '0 1px 2px rgba(0,0,0,0.25), 0 8px 24px -12px rgba(0,0,0,0.35)',
+        soft: '0 1px 2px rgba(9,9,11,0.04), 0 1px 3px rgba(9,9,11,0.04)',
       },
       keyframes: {
         'fade-up': {
@@ -33,7 +33,7 @@ export default {
         },
       },
       animation: {
-        'fade-up': 'fade-up 220ms ease-out both',
+        'fade-up': 'fade-up 180ms ease-out both',
         'pulse-soft': 'pulse-soft 2s ease-in-out infinite',
       },
     },
