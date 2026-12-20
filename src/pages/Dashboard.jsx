@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import {
   ArrowRight,
   CalendarCheck,
@@ -6,6 +7,7 @@ import {
   Code2,
   Flame,
   Minus,
+  Plus,
   Target,
   Timer,
   TrendingDown,
@@ -14,7 +16,7 @@ import {
 } from 'lucide-react'
 import { useApp } from '../store/AppContext.jsx'
 import { ACHIEVEMENTS, ACHIEVEMENT_MAP } from '../lib/achievements.js'
-import { MISSION } from '../lib/constants.js'
+import { CATEGORIES, MISSION } from '../lib/constants.js'
 import { formatDuration, formatLong, formatShort, isWeekendKey } from '../lib/dates.js'
 import { dailyTargetHours } from '../lib/mission.js'
 import { cn } from '../lib/utils.js'
@@ -22,11 +24,17 @@ import { AchievementIcon } from '../components/AchievementIcon.jsx'
 import { ProgressRing } from '../components/ProgressRing.jsx'
 import {
   Badge,
+  Button,
   ButtonLink,
   Card,
   CardHeader,
+  Field,
+  Input,
+  Modal,
   PageHeading,
   ProgressBar,
+  Select,
+  Textarea,
 } from '../components/ui.jsx'
 
 function StatCard({ label, value, sub, icon: Icon, accent = false }) {
@@ -204,8 +212,132 @@ function MissionStats({ summary }) {
   )
 }
 
+function QuickLogModal({ open, onClose }) {
+  const { dispatch, today, notify } = useApp()
+  const [form, setForm] = useState({ category: 'DSA', hours: '', minutes: '', note: '' })
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!open) return
+    setForm({ category: 'DSA', hours: '', minutes: '', note: '' })
+    setError('')
+  }, [open])
+
+  const submit = (event) => {
+    event.preventDefault()
+    setError('')
+    const hours = Number(form.hours || 0)
+    const minutes = Number(form.minutes || 0)
+    if (!Number.isFinite(hours) || !Number.isFinite(minutes) || hours < 0 || minutes < 0) {
+      setError('Enter a valid duration.')
+      return
+    }
+    if (minutes > 59) {
+      setError('Minutes must be between 0 and 59.')
+      return
+    }
+    const durationSec = Math.floor(hours * 3600 + minutes * 60)
+    if (durationSec < 60) {
+      setError('Add at least one minute.')
+      return
+    }
+    if (durationSec > 86400) {
+      setError('A single entry cannot exceed 24 hours.')
+      return
+    }
+    dispatch({
+      type: 'ADD_SESSION',
+      dateKey: today,
+      category: form.category,
+      durationSec,
+      note: form.note,
+      now: Date.now(),
+      today,
+    })
+    notify('Study time added', `${formatDuration(durationSec)} on ${formatShort(today)}.`)
+    onClose()
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Log study time"
+      description="Record a session for today. Nothing is timed automatically."
+    >
+      <form onSubmit={submit} className="space-y-3">
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Hours" htmlFor="quick-hours">
+            <Input
+              id="quick-hours"
+              type="number"
+              min="0"
+              max="24"
+              inputMode="numeric"
+              placeholder="0"
+              value={form.hours}
+              onChange={(event) => setForm((f) => ({ ...f, hours: event.target.value }))}
+              autoFocus
+            />
+          </Field>
+          <Field label="Minutes" htmlFor="quick-minutes">
+            <Input
+              id="quick-minutes"
+              type="number"
+              min="0"
+              max="59"
+              inputMode="numeric"
+              placeholder="0"
+              value={form.minutes}
+              onChange={(event) => setForm((f) => ({ ...f, minutes: event.target.value }))}
+            />
+          </Field>
+        </div>
+        <Field label="Category" htmlFor="quick-category">
+          <Select
+            id="quick-category"
+            value={form.category}
+            onChange={(event) => setForm((f) => ({ ...f, category: event.target.value }))}
+          >
+            {CATEGORIES.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="What did you study?" htmlFor="quick-note">
+          <Textarea
+            id="quick-note"
+            rows={2}
+            maxLength={280}
+            placeholder="e.g. Sliding window problems, notes on two pointers"
+            value={form.note}
+            onChange={(event) => setForm((f) => ({ ...f, note: event.target.value }))}
+          />
+        </Field>
+        {error ? (
+          <p className="text-xs font-medium text-red-600 dark:text-red-400" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="flex items-center justify-end gap-2 pt-1">
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit">
+            <Plus className="h-4 w-4" />
+            Add time
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
 function ActiveView({ summary }) {
   const { state, today } = useApp()
+  const [quickLogOpen, setQuickLogOpen] = useState(false)
   const todayStats = summary.todayStats
   const targetHours = dailyTargetHours(today)
   const progress = todayStats ? Math.min(100, (todayStats.studySec / todayStats.targetSec) * 100) : 0
@@ -289,10 +421,10 @@ function ActiveView({ summary }) {
                 />
               </div>
               <div className="mt-4">
-                <ButtonLink href="#/study">
+                <Button onClick={() => setQuickLogOpen(true)}>
                   <Timer className="h-4 w-4" />
                   Log study time
-                </ButtonLink>
+                </Button>
               </div>
             </div>
           </div>
@@ -430,6 +562,8 @@ function ActiveView({ summary }) {
       ) : null}
 
       <AchievementsPanel state={state} />
+
+      <QuickLogModal open={quickLogOpen} onClose={() => setQuickLogOpen(false)} />
     </div>
   )
 }
