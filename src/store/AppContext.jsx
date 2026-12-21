@@ -41,13 +41,16 @@ export function AppProvider({ children }) {
   const summary = useMemo(() => computeMissionSummary(state, today), [state, today])
   const phase = summary.phase
 
-  const notify = useCallback((title, description = '', tone = 'info') => {
+  const notify = useCallback((title, description = '', tone = 'info', options = {}) => {
     const id = uid()
-    setToasts((current) => [...current.slice(-1), { id, title, description, tone }])
+    const toast = { id, title, description, tone }
+    if (options.action) toast.action = options.action
+    setToasts((current) => [...current.slice(-1), toast])
     const timer = setTimeout(() => {
       setToasts((current) => current.filter((t) => t.id !== id))
-    }, 4800)
+    }, options.duration ?? 4000)
     toastTimers.current.push(timer)
+    return id
   }, [])
 
   const dismissToast = useCallback((id) => {

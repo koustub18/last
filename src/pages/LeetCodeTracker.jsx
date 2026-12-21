@@ -729,14 +729,14 @@ function EditProblemModal({ open, onClose, editing }) {
 }
 
 function DeleteProblemModal({ open, onClose, deleting }) {
-  const { dispatch, notify } = useApp()
+  const { dispatch, notify, dismissToast } = useApp()
   if (!deleting) return null
   return (
     <Modal
       open={open}
       onClose={onClose}
       title="Delete this problem?"
-      description="It will be removed from the record and from all counts. This cannot be undone."
+      description="It will be removed from the record and from all counts. You can undo right after."
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -745,12 +745,27 @@ function DeleteProblemModal({ open, onClose, deleting }) {
           <Button
             variant="danger"
             onClick={() => {
+              const removed = deleting
               dispatch({
                 type: 'DELETE_PROBLEM',
-                dateKey: deleting.dateKey,
-                id: deleting.problem.id,
+                dateKey: removed.dateKey,
+                id: removed.problem.id,
               })
-              notify('Problem deleted', deleting.problem.name, 'warning')
+              const toastId = notify('Problem deleted', removed.problem.name, 'warning', {
+                duration: 7000,
+                action: {
+                  label: 'Undo',
+                  onClick: () => {
+                    dispatch({
+                      type: 'RESTORE_PROBLEM',
+                      dateKey: removed.dateKey,
+                      problem: removed.problem,
+                    })
+                    dismissToast(toastId)
+                    notify('Problem restored', `${removed.problem.name} is back in the record.`)
+                  },
+                },
+              })
               onClose()
             }}
           >

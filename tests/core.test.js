@@ -141,7 +141,7 @@ test('mission totals and daily targets are exact', () => {
   assert.equal(dailyTargetHours('2027-06-07'), 8)
 })
 
-test('study targets are strict, including weekend 10h', () => {
+test('study minimums are enforced, but extra time always counts', () => {
   const weekday = '2027-01-04'
   const weekend = '2027-01-09'
   const under = makeState({
@@ -159,6 +159,20 @@ test('study targets are strict, including weekend 10h', () => {
   assert.equal(computeDayStats(exact, weekend, weekend).studyMet, true)
   assert.equal(computeDayStats(exact, weekday, weekday).targetHours, 8)
   assert.equal(computeDayStats(exact, weekend, weekend).targetHours, 10)
+
+  // 9h on a weekday or 12h on a weekend is fine and counts as met.
+  const over = makeState({
+    [weekday]: makeDay(weekday, { sessions: [session(4), session(5)] }),
+    [weekend]: makeDay(weekend, { sessions: [session(12)] }),
+  })
+  const weekdayStats = computeDayStats(over, weekday, weekday)
+  const weekendStats = computeDayStats(over, weekend, weekend)
+  assert.equal(weekdayStats.studyMet, true)
+  assert.equal(weekendStats.studyMet, true)
+  assert.equal(weekdayStats.remainingSec, 0)
+  assert.equal(weekendStats.remainingSec, 0)
+  assert.equal(weekdayStats.extraSec, 3600)
+  assert.equal(weekendStats.extraSec, 2 * 3600)
 })
 
 test('a day is complete only with full study and a solved LeetCode problem', () => {
@@ -445,8 +459,18 @@ test('manual entries, edits and deletes are recorded against the right date', ()
   })
   assert.equal(state, before)
 
+  const removedSession = state.days['2027-01-04'].sessions[0]
   state = reducer(state, { type: 'DELETE_SESSION', dateKey: '2027-01-04', id })
   assert.equal(state.days['2027-01-04'].sessions.length, 0)
+  state = reducer(state, { type: 'RESTORE_SESSION', dateKey: '2027-01-04', session: removedSession })
+  assert.equal(state.days['2027-01-04'].sessions.length, 1)
+  assert.equal(state.days['2027-01-04'].sessions[0].id, id)
+  assert.equal(state.days['2027-01-04'].sessions[0].durationSec, 3600)
+  // Restoring an already-present record is a no-op.
+  assert.equal(
+    reducer(state, { type: 'RESTORE_SESSION', dateKey: '2027-01-04', session: removedSession }),
+    state,
+  )
 })
 
 test('problems can be added, edited, toggled and de-duplicated through the reducer', () => {
@@ -491,6 +515,17 @@ test('problems can be added, edited, toggled and de-duplicated through the reduc
     today: '2027-01-04',
   })
   assert.equal(state.days['2027-01-04'].leetcode[0].starred, false)
+  const removedProblem = state.days['2027-01-04'].leetcode[0]
+  state = reducer(state, { type: 'DELETE_PROBLEM', dateKey: '2027-01-04', id })
+  assert.equal(state.days['2027-01-04'].leetcode.length, 0)
+  state = reducer(state, {
+    type: 'RESTORE_PROBLEM',
+    dateKey: '2027-01-04',
+    problem: removedProblem,
+  })
+  assert.equal(state.days['2027-01-04'].leetcode.length, 1)
+  assert.equal(state.days['2027-01-04'].leetcode[0].id, id)
+  assert.equal(state.days['2027-01-04'].leetcode[0].mistake, 'Forgot duplicate edge case.')
 })
 
 test('removed GitHub actions are ignored by the reducer', () => {

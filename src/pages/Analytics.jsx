@@ -105,14 +105,14 @@ function DailyChart() {
           <CartesianGrid strokeDasharray="3 3" stroke={theme.grid} vertical={false} />
           <XAxis
             dataKey="label"
-            tick={{ fill: theme.axis, fontSize: 10 }}
+            tick={{ fill: theme.axis, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             minTickGap={18}
             interval="preserveStartEnd"
           />
           <YAxis
-            tick={{ fill: theme.axis, fontSize: 10 }}
+            tick={{ fill: theme.axis, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             unit="h"
@@ -134,7 +134,7 @@ function DailyChart() {
           <Line
             type="stepAfter"
             dataKey="target"
-            name="Target"
+            name="Minimum"
             stroke={theme.amber}
             strokeWidth={1.5}
             strokeDasharray="4 3"
@@ -161,12 +161,12 @@ function WeeklyChart() {
           <CartesianGrid strokeDasharray="3 3" stroke={theme.grid} vertical={false} />
           <XAxis
             dataKey="shortLabel"
-            tick={{ fill: theme.axis, fontSize: 10 }}
+            tick={{ fill: theme.axis, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
           />
           <YAxis
-            tick={{ fill: theme.axis, fontSize: 10 }}
+            tick={{ fill: theme.axis, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             unit="h"
@@ -221,12 +221,12 @@ function LeetCodeChart() {
           <CartesianGrid strokeDasharray="3 3" stroke={theme.grid} vertical={false} />
           <XAxis
             dataKey="shortLabel"
-            tick={{ fill: theme.axis, fontSize: 10 }}
+            tick={{ fill: theme.axis, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
           />
           <YAxis
-            tick={{ fill: theme.axis, fontSize: 10 }}
+            tick={{ fill: theme.axis, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             allowDecimals={false}
@@ -266,14 +266,14 @@ function CumulativeChart() {
           <CartesianGrid strokeDasharray="3 3" stroke={theme.grid} vertical={false} />
           <XAxis
             dataKey="label"
-            tick={{ fill: theme.axis, fontSize: 10 }}
+            tick={{ fill: theme.axis, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             minTickGap={26}
             interval="preserveStartEnd"
           />
           <YAxis
-            tick={{ fill: theme.axis, fontSize: 10 }}
+            tick={{ fill: theme.axis, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             unit="h"
@@ -509,7 +509,7 @@ export function Analytics() {
       <Card>
         <CardHeader
           title="Daily study hours"
-              subtitle="Last 14 mission days. The dashed line is the automatic 8h/10h target."
+              subtitle="Last 14 mission days. The dashed line is the automatic 8h/10h minimum."
               icon={Timer}
               action={<Badge tone="green">Last 14 days</Badge>}
             />

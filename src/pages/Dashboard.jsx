@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
+  AlertTriangle,
   ArrowRight,
   CalendarCheck,
   CheckCircle2,
@@ -17,7 +18,7 @@ import {
 import { useApp } from '../store/AppContext.jsx'
 import { ACHIEVEMENTS, ACHIEVEMENT_MAP } from '../lib/achievements.js'
 import { CATEGORIES, MISSION } from '../lib/constants.js'
-import { formatDuration, formatLong, formatShort, isWeekendKey } from '../lib/dates.js'
+import { diffDays, formatDuration, formatLong, formatShort, isWeekendKey, todayKey } from '../lib/dates.js'
 import { dailyTargetHours } from '../lib/mission.js'
 import { cn } from '../lib/utils.js'
 import { AchievementIcon } from '../components/AchievementIcon.jsx'
@@ -169,7 +170,7 @@ function AchievementsPanel({ state, limit = 4 }) {
           <div className="flex items-center gap-3 rounded-xl border border-dashed border-zinc-300 p-4 dark:border-ink-700">
             <Target className="h-5 w-5 shrink-0 text-zinc-500 dark:text-zinc-400" />
             <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-              No milestones yet. Your first full day — study target and one solved problem —
+              No milestones yet. Your first full day — study minimum and one solved problem —
               unlocks the first one.
             </p>
           </div>
@@ -336,13 +337,14 @@ function QuickLogModal({ open, onClose }) {
 }
 
 function ActiveView({ summary }) {
-  const { state, today } = useApp()
+  const { state, today, realToday } = useApp()
   const [quickLogOpen, setQuickLogOpen] = useState(false)
   const todayStats = summary.todayStats
   const targetHours = dailyTargetHours(today)
+  const daysToStart = realToday < MISSION.start ? diffDays(realToday, MISSION.start) : 0
   const progress = todayStats ? Math.min(100, (todayStats.studySec / todayStats.targetSec) * 100) : 0
   const pending = [
-    !todayStats?.studyMet && 'study target',
+    !todayStats?.studyMet && 'study minimum',
     !todayStats?.leetcodeMet && 'one solved LeetCode problem',
   ].filter(Boolean)
   const paceTone =
@@ -358,18 +360,48 @@ function ActiveView({ summary }) {
           ? 'Baseline day'
           : 'On pace'
   const hasActivity = summary.actualSeconds > 0 || summary.solvedTotal > 0
+  const exportAge = state.settings.lastExportAt
+    ? diffDays(todayKey(new Date(state.settings.lastExportAt)), realToday)
+    : null
+  const needsBackup = hasActivity && (exportAge === null || exportAge > 7)
 
   return (
     <div className="space-y-5 sm:space-y-6">
       <PageHeading
         eyebrow={`Day ${summary.dayNumber} of ${MISSION.totalDays}`}
         title={formatLong(today)}
-        description={`${isWeekendKey(today) ? 'Weekend' : 'Weekday'} target: ${targetHours} hours. ${
+        description={`${
+          daysToStart > 0
+            ? `Mission starts in ${daysToStart} ${daysToStart === 1 ? 'day' : 'days'}. `
+            : ''
+        }${isWeekendKey(today) ? 'Weekend' : 'Weekday'} minimum: ${targetHours} hours. ${
           todayStats.complete
             ? 'Both daily tasks are complete.'
-            : 'The day is not complete yet.'
+            : daysToStart > 0
+              ? 'This is a preview of Day 1.'
+              : 'The day is not complete yet.'
         }`}
       />
+
+      {needsBackup ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3">
+          <div className="flex items-start gap-2.5">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
+            <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+              <span className="font-medium text-zinc-800 dark:text-zinc-100">
+                Back up your records.
+              </span>{' '}
+              {exportAge === null
+                ? 'No export yet.'
+                : `Last export was ${exportAge} days ago.`}{' '}
+              LocalStorage can be lost if browser data is cleared.
+            </p>
+          </div>
+          <ButtonLink href="#/settings" variant="secondary" size="sm">
+            Open settings
+          </ButtonLink>
+        </div>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Card className="relative overflow-hidden p-5 sm:p-6">
@@ -379,13 +411,13 @@ function ActiveView({ summary }) {
               size={120}
               stroke={10}
               label={`${Math.round(progress)}%`}
-              sublabel="of target"
+              sublabel="of minimum"
               tone={todayStats.studyMet ? 'emerald' : progress > 0 ? 'amber' : 'red'}
             />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={isWeekendKey(today) ? 'violet' : 'zinc'}>
-                  {isWeekendKey(today) ? 'Weekend' : 'Weekday'} · {targetHours}h target
+                  {isWeekendKey(today) ? 'Weekend' : 'Weekday'} · min {targetHours}h
                 </Badge>
                 {todayStats.complete ? (
                   <Badge tone="green" dot>
@@ -409,7 +441,7 @@ function ActiveView({ summary }) {
                 <div className="mb-1.5 flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
                   <span>
                     {todayStats.studyMet
-                      ? `Target met${todayStats.extraSec > 0 ? ` · +${formatDuration(todayStats.extraSec)}` : ''}`
+                      ? `Minimum met${todayStats.extraSec > 0 ? ` · +${formatDuration(todayStats.extraSec)}` : ''}`
                       : `${formatDuration(todayStats.remainingSec)} remaining`}
                   </span>
                   <span className="tabular">{Math.round(progress)}%</span>
@@ -482,7 +514,7 @@ function ActiveView({ summary }) {
           title="Today's tasks"
           subtitle={
             todayStats.complete
-              ? 'Study target and a solved problem are both recorded.'
+              ? 'Study minimum and a solved problem are both recorded.'
               : `Still pending: ${pending.join(', ')}.`
           }
           action={
@@ -495,15 +527,15 @@ function ActiveView({ summary }) {
           <TaskRow
             met={todayStats.studyMet}
             icon={Timer}
-            title="Study target"
+            title="Study minimum"
             detail={`${formatDuration(todayStats.studySec)} / ${targetHours}h${
               todayStats.studyMet
-                ? ' · target met'
+                ? ` · minimum met${todayStats.extraSec > 0 ? ` (+${formatDuration(todayStats.extraSec)})` : ''}`
                 : ` · ${formatDuration(todayStats.remainingSec)} remaining`
             }`}
             href="#/study"
             action={todayStats.studyMet ? 'Review' : 'Log time'}
-            badge={<Badge tone={todayStats.studyMet ? 'green' : 'amber'}>{targetHours}h</Badge>}
+            badge={<Badge tone={todayStats.studyMet ? 'green' : 'amber'}>{targetHours}h min</Badge>}
           />
           <TaskRow
             met={todayStats.leetcodeMet}

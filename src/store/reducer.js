@@ -69,6 +69,25 @@ export function reducer(state, action) {
         sessions: day.sessions.filter((s) => s.id !== id),
       }))
     }
+    case 'RESTORE_SESSION': {
+      const { dateKey, session } = action
+      if (!isMissionDay(dateKey) || !session) return state
+      if (!CATEGORY_IDS.includes(session.category)) return state
+      const durationSec = normalizeDuration(session.durationSec)
+      if (!durationSec) return state
+      const day = state.days[dateKey] ?? { ...emptyDay(), date: dateKey }
+      if (day.sessions.some((s) => s.id === session.id)) return state
+      const entry = {
+        ...session,
+        durationSec,
+        manual: true,
+        note: String(session.note || '').slice(0, 280),
+      }
+      return withDay(state, dateKey, (d) => ({
+        ...d,
+        sessions: [...d.sessions, entry].sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0)),
+      }))
+    }
 
     case 'ADD_PROBLEM': {
       const { dateKey, problem, now, today } = action
@@ -155,6 +174,17 @@ export function reducer(state, action) {
       return withDay(state, dateKey, (day) => ({
         ...day,
         leetcode: day.leetcode.filter((p) => p.id !== id),
+      }))
+    }
+    case 'RESTORE_PROBLEM': {
+      const { dateKey, problem } = action
+      if (!isMissionDay(dateKey) || !problem) return state
+      const day = state.days[dateKey] ?? { ...emptyDay(), date: dateKey }
+      if (day.leetcode.some((p) => p.id === problem.id)) return state
+      if (findDuplicateProblem(day, problem)) return state
+      return withDay(state, dateKey, (d) => ({
+        ...d,
+        leetcode: [...d.leetcode, problem],
       }))
     }
 

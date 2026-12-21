@@ -95,19 +95,19 @@ function TodaySummary() {
               {formatDuration(stats.studySec)}
             </span>
             <Badge tone={stats.studyMet ? 'green' : 'amber'}>
-              {stats.studyMet ? 'Target met' : `${formatDuration(stats.remainingSec)} left`}
+              {stats.studyMet ? 'Minimum met' : `${formatDuration(stats.remainingSec)} left`}
             </Badge>
           </div>
           <div className="mt-3">
             <ProgressBar
               value={progress}
               tone={stats.studyMet ? 'emerald' : 'amber'}
-              label="Today's study target"
+              label="Today's study minimum"
             />
           </div>
           <dl className="mt-4 grid grid-cols-3 gap-3 text-xs">
             <div>
-              <dt className="text-zinc-500 dark:text-zinc-400">Target</dt>
+              <dt className="text-zinc-500 dark:text-zinc-400">Minimum</dt>
               <dd className="mt-0.5 font-medium text-zinc-700 dark:text-zinc-300">
                 {stats.targetHours}h {stats.isToday ? 'today' : ''}
               </dd>
@@ -402,14 +402,14 @@ function EditSessionModal({ open, onClose, session, dateKey }) {
 }
 
 function DeleteSessionModal({ open, onClose, session, dateKey }) {
-  const { dispatch, notify } = useApp()
+  const { dispatch, notify, dismissToast } = useApp()
   if (!session) return null
   return (
     <Modal
       open={open}
       onClose={onClose}
       title="Delete this study entry?"
-      description="This removes the time from the daily record. It cannot be undone."
+      description="This removes the time from the daily record. You can undo right after."
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -418,8 +418,27 @@ function DeleteSessionModal({ open, onClose, session, dateKey }) {
           <Button
             variant="danger"
             onClick={() => {
-              dispatch({ type: 'DELETE_SESSION', dateKey, id: session.id })
-              notify('Study entry deleted', `${formatShort(dateKey)} record updated.`, 'warning')
+              const removed = session
+              dispatch({ type: 'DELETE_SESSION', dateKey, id: removed.id })
+              const toastId = notify(
+                'Study entry deleted',
+                `${formatShort(dateKey)} record updated.`,
+                'warning',
+                {
+                  duration: 7000,
+                  action: {
+                    label: 'Undo',
+                    onClick: () => {
+                      dispatch({ type: 'RESTORE_SESSION', dateKey, session: removed })
+                      dismissToast(toastId)
+                      notify(
+                        'Study entry restored',
+                        `${formatDuration(removed.durationSec)} on ${formatShort(dateKey)}.`,
+                      )
+                    },
+                  },
+                },
+              )
               onClose()
             }}
           >
@@ -572,7 +591,7 @@ function HistorySection({ selectedDate, setSelectedDate }) {
           </div>
           <div>
             <p className="text-[11px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-              Target
+              Minimum
             </p>
             <p className="tabular mt-0.5 text-sm font-semibold text-zinc-800 dark:text-zinc-200">
               {stats.targetHours}h
@@ -732,11 +751,11 @@ export function StudyTracker() {
     <div className="space-y-5 sm:space-y-6">
       <PageHeading
         title="Study tracker"
-        description="Log how many hours you studied and what you covered. The full daily target is required."
+        description="Log how many hours you studied and what you covered. Minimum 8h on weekdays and 10h on weekends — extra time always counts."
         action={
           <>
-            <Badge tone="green">8h weekday</Badge>
-            <Badge tone="violet">10h weekend</Badge>
+            <Badge tone="green">Min 8h weekday</Badge>
+            <Badge tone="violet">Min 10h weekend</Badge>
           </>
         }
       />
@@ -751,9 +770,9 @@ export function StudyTracker() {
       <PeriodCards />
 
       <p className="mx-auto max-w-3xl text-center text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-        Targets are derived from the weekday in Asia/Kolkata. A day is only complete when the
-        study target and at least one solved LeetCode problem are both recorded. Records are never
-        reset automatically.
+        Minimums are derived from the weekday in Asia/Kolkata: 8h weekdays, 10h weekends. Extra
+        time always counts. A day is only complete when the study minimum and at least one solved
+        LeetCode problem are both recorded. Records are never reset automatically.
       </p>
     </div>
   )

@@ -77,10 +77,10 @@ const buttonHover = {
 }
 
 const buttonSizes = {
-  sm: 'h-10 gap-1.5 rounded-lg px-3 text-xs',
-  md: 'h-10 gap-2 rounded-xl px-4 text-sm',
-  lg: 'h-11 gap-2 rounded-xl px-5 text-sm',
-  icon: 'h-10 w-10 rounded-lg',
+  sm: 'h-11 gap-1.5 rounded-lg px-3 text-xs',
+  md: 'h-11 gap-2 rounded-xl px-4 text-sm',
+  lg: 'h-12 gap-2 rounded-xl px-5 text-sm',
+  icon: 'h-11 w-11 rounded-lg',
 }
 
 export function Button({
@@ -203,7 +203,7 @@ export function Field({ label, hint, error, children, htmlFor, className }) {
 }
 
 const fieldClass =
-  'w-full rounded-xl border border-zinc-300 bg-white px-3 text-sm text-zinc-900 placeholder:text-zinc-400 transition-colors hover:border-zinc-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-ink-700 dark:bg-ink-900 dark:text-zinc-100 dark:hover:border-ink-600'
+  'w-full rounded-xl border border-zinc-300 bg-white px-3 text-sm text-zinc-900 transition-colors placeholder:text-zinc-500 hover:border-zinc-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-ink-700 dark:bg-ink-900 dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:hover:border-ink-600'
 
 export function Input({ className, ...props }) {
   return <input className={cn(fieldClass, 'h-11', className)} {...props} />
@@ -380,7 +380,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-ink-800 dark:hover:text-zinc-200"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-ink-800 dark:hover:text-zinc-200"
           >
             <X className="h-4 w-4" />
           </button>
@@ -443,11 +443,20 @@ export function ToastViewport({ toasts, onDismiss }) {
                 </p>
               ) : null}
             </div>
+            {toast.action ? (
+              <button
+                type="button"
+                onClick={toast.action.onClick}
+                className="shrink-0 rounded-lg px-2.5 py-2 text-xs font-semibold text-emerald-600 transition-colors hover:bg-emerald-500/10 dark:text-emerald-400"
+              >
+                {toast.action.label}
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={() => onDismiss(toast.id)}
               aria-label="Dismiss notification"
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-ink-800 dark:hover:text-zinc-200"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-ink-700 dark:hover:text-zinc-200"
             >
               <X className="h-3.5 w-3.5" />
             </button>

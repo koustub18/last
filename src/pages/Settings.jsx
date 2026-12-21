@@ -82,7 +82,7 @@ function ThemeSection() {
                 onClick={() => dispatch({ type: 'SET_SETTINGS', patch: { theme: option.id } })}
                 aria-pressed={active}
                 className={cn(
-                  'inline-flex h-10 items-center gap-2 rounded-lg px-3 text-xs font-medium transition-colors',
+                  'inline-flex h-11 items-center gap-2 rounded-lg px-3 text-xs font-medium transition-colors',
                   active
                     ? 'bg-white text-zinc-900 shadow-sm dark:bg-ink-750 dark:text-zinc-50'
                     : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200',
@@ -222,14 +222,14 @@ function RemindersSection() {
             {settings.reminderTimes.map((time) => (
               <span
                 key={time}
-                className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 px-2.5 py-1 text-[11px] text-zinc-600 dark:border-ink-700 dark:text-zinc-300"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-zinc-200 pl-3 pr-0.5 text-[11px] text-zinc-600 dark:border-ink-700 dark:text-zinc-300"
               >
                 <Clock3 className="h-3 w-3 text-zinc-500 dark:text-zinc-400" />
                 {time}
                 <button
                   type="button"
                   onClick={() => removeTime(time)}
-                  className="ml-0.5 grid h-6 w-6 place-items-center rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-red-500 dark:hover:bg-ink-800"
+                  className="ml-0.5 grid h-11 w-11 place-items-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-red-500 dark:text-zinc-400 dark:hover:bg-ink-800"
                   aria-label={`Remove ${time} reminder`}
                 >
                   <X className="h-3 w-3" />
@@ -493,8 +493,8 @@ function MissionSection() {
     ['Start', formatLong(MISSION.start)],
     ['End', formatLong(MISSION.end)],
     ['Duration', `${MISSION.totalDays} days`],
-    ['Weekday target', `${MISSION.weekdayTargetHours} hours (Mon–Fri)`],
-    ['Weekend target', `${MISSION.weekendTargetHours} hours (Sat–Sun)`],
+    ['Weekday minimum', `${MISSION.weekdayTargetHours} hours (Mon–Fri)`],
+    ['Weekend minimum', `${MISSION.weekendTargetHours} hours (Sat–Sun)`],
     ['Planned study', `${MISSION.plannedHours.toLocaleString('en-IN')} hours`],
     ['Daily LeetCode', 'At least 1 solved problem'],
     ['Time zone', 'Asia/Kolkata (IST)'],
@@ -502,9 +502,9 @@ function MissionSection() {
   return (
     <Section
       title="Mission rules"
-      subtitle="Fixed by design. The tracker does not let you lower a target."
+      subtitle="Minimums, not maximums. Extra study always counts; you cannot lower a target."
       icon={ShieldCheck}
-      action={<Badge tone="green">Strict</Badge>}
+      action={<Badge tone="green">Flexible</Badge>}
     >
       <dl className="divide-y divide-zinc-100 dark:divide-ink-800">
         {rows.map(([label, value]) => (
@@ -515,9 +515,9 @@ function MissionSection() {
         ))}
       </dl>
       <p className="mt-3 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-        A day is only complete when the full study target and at least one solved LeetCode problem
-        are both recorded. {summary.daysCompleted} of {summary.elapsedDays} elapsed days are
-        complete.
+        A day is only complete when the study minimum (8h weekday, 10h weekend) and at least one
+        solved LeetCode problem are both recorded. {summary.daysCompleted} of{' '}
+        {summary.elapsedDays} elapsed days are complete.
       </p>
     </Section>
   )
@@ -544,7 +544,7 @@ export function Settings() {
     <div className="mx-auto max-w-3xl space-y-5 sm:space-y-6">
       <PageHeading
         title="Settings"
-        description="Theme, reminders, backups, and the strict rules behind every calculation."
+        description="Theme, reminders, backups, and the rules behind every calculation."
       />
       <ThemeSection />
       <RemindersSection />
