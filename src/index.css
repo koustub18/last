@@ -78,6 +78,21 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
+
+  .seal-pop {
+    animation: seal-pop 280ms ease-out both;
+  }
+}
+
+@keyframes seal-pop {
+  0% {
+    transform: scale(0.985);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

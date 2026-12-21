@@ -22,7 +22,7 @@ const AppContext = createContext(null)
 function pendingTaskLabels(todayStats) {
   if (!todayStats || todayStats.isFuture) return []
   const pending = []
-  if (!todayStats.studyMet) pending.push('study target')
+  if (!todayStats.studyMet) pending.push('study minimum')
   if (!todayStats.leetcodeMet) pending.push('LeetCode problem')
   return pending
 }
@@ -30,6 +30,7 @@ function pendingTaskLabels(todayStats) {
 export function AppProvider({ children }) {
   const [state, dispatch] = useReducer(reducer, undefined, loadState)
   const [realToday, setRealToday] = useState(() => realTodayKey())
+  const [timeOfDay, setTimeOfDay] = useState(() => nowTimeKey())
   const [toasts, setToasts] = useState([])
   const [storageError, setStorageError] = useState(false)
   const toastTimers = useRef([])
@@ -70,6 +71,7 @@ export function AppProvider({ children }) {
     const id = setInterval(() => {
       const next = realTodayKey()
       setRealToday((prev) => (prev === next ? prev : next))
+      setTimeOfDay(nowTimeKey())
     }, 30000)
     return () => clearInterval(id)
   }, [])
@@ -145,8 +147,15 @@ export function AppProvider({ children }) {
       dispatch({ type: 'MARK_REMINDER_FIRED', date: today, time })
       const pending = pendingTaskLabels(summary.todayStats)
       if (pending.length) {
-        const title = 'DSA Mission — daily check-in'
-        const body = `Still pending today: ${pending.join(', ')}.`
+        const streak = summary.streaks?.study?.current ?? 0
+        const title =
+          streak > 0
+            ? `DSA Mission — ${streak}-day streak at risk`
+            : 'DSA Mission — daily check-in'
+        const body =
+          streak > 0
+            ? `Protect the streak. Still pending: ${pending.join(', ')}.`
+            : `Still pending today: ${pending.join(', ')}.`
         if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
           try {
             new Notification(title, { body, tag: `dsa-mission-${today}-${time}` })
@@ -173,6 +182,7 @@ export function AppProvider({ children }) {
       dispatch,
       today,
       realToday,
+      timeOfDay,
       phase,
       summary,
       toasts,
@@ -180,7 +190,7 @@ export function AppProvider({ children }) {
       dismissToast,
       storageError,
     }),
-    [state, today, realToday, phase, summary, toasts, notify, dismissToast, storageError],
+    [state, today, realToday, timeOfDay, phase, summary, toasts, notify, dismissToast, storageError],
   )
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

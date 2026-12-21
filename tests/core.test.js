@@ -30,6 +30,7 @@ import {
   computeDayStats,
   computeMissionSummary,
   computeStreaks,
+  computeWeekReview,
   findDuplicateProblem,
   getCategoryTotals,
   getMonthBuckets,
@@ -658,4 +659,134 @@ test('day stats map only includes elapsed mission days', () => {
   assert.equal(map.size, 4)
   assert.equal(map.has('2027-01-05'), false)
   assert.equal(map.has('2027-01-01'), true)
+})
+
+test('grace day protects the streak without faking a complete day', () => {
+  const state = makeState({
+    '2027-01-01': makeDay('2027-01-01', {
+      sessions: [session(8)],
+      leetcode: [problem('A')],
+    }),
+    '2027-01-02': makeDay('2027-01-02', {
+      sessions: [session(10)],
+      leetcode: [problem('B')],
+    }),
+  })
+  assert.equal(computeStreaks(state, '2027-01-03').study.current, 2)
+
+  const frozen = reducer(state, {
+    type: 'SET_GRACE_DAY',
+    dateKey: '2027-01-03',
+    frozen: true,
+    today: '2027-01-03',
+  })
+  const stats = computeDayStats(frozen, '2027-01-03', '2027-01-03')
+  assert.equal(stats.frozen, true)
+  assert.equal(stats.complete, false)
+  assert.equal(stats.studyMet, false)
+  const streaks = computeStreaks(frozen, '2027-01-03')
+  assert.equal(streaks.study.current, 3)
+  assert.equal(streaks.leetcode.current, 3)
+
+  // One grace day per calendar month.
+  assert.equal(
+    reducer(frozen, {
+      type: 'SET_GRACE_DAY',
+      dateKey: '2027-01-04',
+      frozen: true,
+      today: '2027-01-04',
+    }),
+    frozen,
+  )
+  const nextMonth = reducer(frozen, {
+    type: 'SET_GRACE_DAY',
+    dateKey: '2027-02-01',
+    frozen: true,
+    today: '2027-02-01',
+  })
+  assert.equal(nextMonth.days['2027-02-01'].frozen, true)
+
+  // Removing it restores the honest streak.
+  const removed = reducer(frozen, {
+    type: 'SET_GRACE_DAY',
+    dateKey: '2027-01-03',
+    frozen: false,
+    today: '2027-01-03',
+  })
+  assert.equal(computeStreaks(removed, '2027-01-03').study.current, 2)
+})
+
+test('weekly review aggregates the week and stores a reflection', () => {
+  const hardMistake = { ...problem('A', 'Hard'), topic: 'Graphs', mistake: 'Missed BFS edge' }
+  const attempted = { ...problem('B', 'Medium', 'attempted'), topic: 'DP' }
+  const state = makeState({
+    '2027-01-01': makeDay('2027-01-01', {
+      sessions: [session(8)],
+      leetcode: [hardMistake, attempted],
+    }),
+    '2027-01-03': makeDay('2027-01-03', {
+      sessions: [session(10)],
+      leetcode: [problem('C', 'Easy')],
+    }),
+  })
+  const review = computeWeekReview(state, '2027-01-03')
+  assert.equal(review.start, '2027-01-01')
+  assert.equal(review.elapsed, 3)
+  assert.equal(review.hours, 18)
+  assert.equal(review.plannedHours, 28)
+  assert.equal(review.completeDays, 2)
+  assert.equal(review.solvedCount, 2)
+  assert.equal(review.attemptedCount, 1)
+  assert.equal(review.mistakeCount, 1)
+  assert.equal(review.difficulty.Hard, 1)
+  assert.equal(review.topTopic.topic, 'Arrays')
+  assert.equal(review.attention.topic, 'Graphs')
+  assert.equal(review.isSunday, true)
+
+  const saved = reducer(state, {
+    type: 'SET_WEEK_NOTE',
+    weekStart: '2027-01-01',
+    note: 'Slow mornings.',
+  })
+  assert.equal(saved.meta.weeklyNotes['2027-01-01'], 'Slow mornings.')
+  assert.equal(computeWeekReview(saved, '2027-01-03').note, 'Slow mornings.')
+
+  const summary = computeMissionSummary(state, '2027-01-03')
+  assert.equal(summary.bestDaySeconds, 10 * 3600)
+  assert.equal(summary.bestDayKey, '2027-01-03')
+  assert.equal(summary.bestPriorDaySeconds, 8 * 3600)
+})
+
+test('weekly milestones unlock for a full week, weekends, and Hard problems', () => {
+  const days = {}
+  for (const key of missionDays().slice(0, 7)) {
+    const hours = isWeekendKey(key) ? 10 : 8
+    days[key] = makeDay(key, {
+      sessions: [session(hours)],
+      leetcode: [problem(`P-${key}`, key === '2027-01-04' ? 'Hard' : 'Easy')],
+    })
+  }
+  const summary = computeMissionSummary(makeState(days), '2027-01-07')
+  assert.equal(summary.perfectWeeks, 1)
+  assert.equal(summary.weekendFullDays, 2)
+  const ids = getUnlockedAchievements(summary).map((a) => a.id)
+  assert.ok(ids.includes('first-hard'))
+  assert.ok(ids.includes('weekend-complete'))
+  assert.ok(ids.includes('perfect-week'))
+})
+
+test('grace days and weekly notes survive normalization and export', () => {
+  const state = makeState({
+    '2027-01-04': { ...makeDay('2027-01-04'), frozen: true },
+  })
+  state.meta.weeklyNotes = { '2027-01-01': 'Slow mornings.', bad: 'ignored' }
+  const normalized = normalizeState(state)
+  assert.equal(normalized.days['2027-01-04'].frozen, true)
+  assert.equal(normalized.meta.weeklyNotes['2027-01-01'], 'Slow mornings.')
+  assert.equal(normalized.meta.weeklyNotes.bad, undefined)
+
+  const imported = parseImport(JSON.stringify(buildExport(normalized)), '2027-01-05')
+  assert.equal(imported.ok, true)
+  assert.equal(imported.state.days['2027-01-04'].frozen, true)
+  assert.equal(imported.state.meta.weeklyNotes['2027-01-01'], 'Slow mornings.')
 })

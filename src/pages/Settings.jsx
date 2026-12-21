@@ -201,7 +201,7 @@ function RemindersSection() {
             dispatch({ type: 'SET_SETTINGS', patch: { remindersEnabled: value } })
           }
           label="Enable scheduled reminders"
-          description="Checked at the configured times while this tab is open, using Asia/Kolkata time."
+          description="Checked at the configured times while this tab is open, using Asia/Kolkata time. Incomplete days with a streak warn you that it is at risk."
         />
 
         <div className="flex flex-wrap gap-2">
@@ -497,6 +497,7 @@ function MissionSection() {
     ['Weekend minimum', `${MISSION.weekendTargetHours} hours (Sat–Sun)`],
     ['Planned study', `${MISSION.plannedHours.toLocaleString('en-IN')} hours`],
     ['Daily LeetCode', 'At least 1 solved problem'],
+    ['Grace day', 'One per month · protects streak'],
     ['Time zone', 'Asia/Kolkata (IST)'],
   ]
   return (
@@ -516,8 +517,9 @@ function MissionSection() {
       </dl>
       <p className="mt-3 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
         A day is only complete when the study minimum (8h weekday, 10h weekend) and at least one
-        solved LeetCode problem are both recorded. {summary.daysCompleted} of{' '}
-        {summary.elapsedDays} elapsed days are complete.
+        solved LeetCode problem are both recorded. A grace day keeps your streak alive without
+        counting the day as complete. {summary.daysCompleted} of {summary.elapsedDays} elapsed
+        days are complete.
       </p>
     </Section>
   )

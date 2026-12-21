@@ -188,6 +188,31 @@ export function reducer(state, action) {
       }))
     }
 
+    case 'SET_GRACE_DAY': {
+      const { dateKey, today } = action
+      const frozen = action.frozen === true
+      if (!isMissionDay(dateKey) || dateKey > today) return state
+      const day = state.days[dateKey]
+      if (!day && !frozen) return state
+      if ((day?.frozen === true) === frozen) return state
+      if (frozen) {
+        const usedThisMonth = Object.entries(state.days).some(
+          ([key, record]) =>
+            key !== dateKey && key.slice(0, 7) === dateKey.slice(0, 7) && record.frozen === true,
+        )
+        if (usedThisMonth) return state
+      }
+      return withDay(state, dateKey, (d) => ({ ...d, frozen }))
+    }
+    case 'SET_WEEK_NOTE': {
+      const { weekStart } = action
+      if (!isMissionDay(weekStart)) return state
+      const note = String(action.note || '').slice(0, 500)
+      const weeklyNotes = { ...(state.meta?.weeklyNotes || {}) }
+      if (note.trim()) weeklyNotes[weekStart] = note
+      else delete weeklyNotes[weekStart]
+      return { ...state, meta: { ...state.meta, weeklyNotes } }
+    }
     case 'SET_SETTINGS':
       return {
         ...state,

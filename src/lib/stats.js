@@ -1,11 +1,13 @@
 import { CATEGORIES, MISSION } from './constants.js'
 import {
   addDays,
+  dayOfWeek,
   diffDays,
   formatShort,
   formatWeekLabel,
   formatMonth,
   isDateKey,
+  isWeekendKey,
   monthKey,
   rangeKeys,
 } from './dates.js'
@@ -29,6 +31,7 @@ export function emptyDay() {
     sessions: [],
     leetcode: [],
     note: '',
+    frozen: false,
   }
 }
 
@@ -97,6 +100,7 @@ export function computeDayStats(state, key, today) {
     isFuture,
     isPast,
     isToday: key === today,
+    frozen: day?.frozen === true,
     status,
   }
 }
@@ -146,11 +150,73 @@ export function computeStreaks(state, today) {
   const anchor = phase === 'ended' ? MISSION_END : today
   const keys = elapsedMissionDays(anchor)
   const map = new Map(keys.map((key) => [key, computeDayStats(state, key, anchor)]))
-  const predicateFor = (field) => (key) => Boolean(map.get(key)?.[field])
+  // A grace day protects the streak without pretending the work was done.
+  const predicateFor = (field) => (key) => {
+    const day = map.get(key)
+    return Boolean(day?.frozen) || Boolean(day?.[field])
+  }
 
   return {
     study: streakInfo(keys, predicateFor('studyMet'), anchor),
     leetcode: streakInfo(keys, predicateFor('leetcodeMet'), anchor),
+  }
+}
+
+export function computeWeekReview(state, today) {
+  const phase = missionPhase(today)
+  const anchor = phase === 'ended' ? MISSION_END : today
+  const start = missionWeekStart(anchor)
+  const end = addDays(start, 6)
+  const keys =
+    phase === 'upcoming'
+      ? []
+      : rangeKeys(start, end).filter((key) => isMissionDay(key) && key <= anchor)
+  const stats = keys.map((key) => computeDayStats(state, key, today))
+  const solved = stats.flatMap((s) => s.solvedProblems)
+  const problems = stats.flatMap((s) => s.problems)
+
+  const topicMap = new Map()
+  problems.forEach((p) => {
+    const topic = (p.topic || '').trim() || 'Untagged'
+    const entry = topicMap.get(topic) || { topic, solved: 0, attempted: 0, mistakes: 0 }
+    if (p.status === 'solved') entry.solved += 1
+    else entry.attempted += 1
+    if (p.mistake && p.mistake.trim()) entry.mistakes += 1
+    topicMap.set(topic, entry)
+  })
+  const topics = [...topicMap.values()].sort(
+    (a, b) => b.solved - a.solved || b.attempted - a.attempted || a.topic.localeCompare(b.topic),
+  )
+  const topTopic = topics.find((t) => t.solved > 0) ?? null
+  const attention =
+    topics
+      .filter((t) => t.mistakes > 0 || t.attempted > 0)
+      .sort(
+        (a, b) =>
+          b.mistakes * 2 + b.attempted - (a.mistakes * 2 + a.attempted) || a.solved - b.solved,
+      )[0] ?? null
+
+  const difficulty = { Easy: 0, Medium: 0, Hard: 0 }
+  solved.forEach((p) => {
+    if (difficulty[p.difficulty] !== undefined) difficulty[p.difficulty] += 1
+  })
+
+  return {
+    start,
+    end,
+    keys,
+    elapsed: keys.length,
+    hours: Number((stats.reduce((sum, s) => sum + s.studySec, 0) / 3600).toFixed(1)),
+    plannedHours: Number(stats.reduce((sum, s) => sum + s.targetHours, 0).toFixed(1)),
+    completeDays: stats.filter((s) => s.complete).length,
+    solvedCount: solved.length,
+    attemptedCount: problems.length - solved.length,
+    mistakeCount: problems.filter((p) => p.mistake && p.mistake.trim()).length,
+    difficulty,
+    topTopic,
+    attention,
+    isSunday: phase !== 'upcoming' && dayOfWeek(anchor) === 0,
+    note: state.meta?.weeklyNotes?.[start] || '',
   }
 }
 
@@ -204,6 +270,25 @@ export function computeMissionSummary(state, today) {
   const remaining = daysRemaining(today)
   const elapsedDays = keys.length
 
+  const bestStat = stats.reduce(
+    (best, s) => (s.studySec > (best?.studySec ?? 0) ? s : best),
+    null,
+  )
+  const bestPriorStat = stats
+    .filter((s) => s.key < anchor)
+    .reduce((best, s) => (s.studySec > (best?.studySec ?? 0) ? s : best), null)
+  const weekGroups = new Map()
+  stats.forEach((s) => {
+    const start = missionWeekStart(s.key)
+    const group = weekGroups.get(start) || []
+    group.push(s)
+    weekGroups.set(start, group)
+  })
+  const perfectWeeks = [...weekGroups.values()].filter(
+    (group) => group.length === 7 && group.every((s) => s.complete),
+  ).length
+  const weekendFullDays = stats.filter((s) => isWeekendKey(s.key) && s.complete).length
+
   return {
     phase,
     anchor,
@@ -231,6 +316,11 @@ export function computeMissionSummary(state, today) {
     solvedTotal: solvedProblems.length,
     attemptedTotal: stats.reduce((sum, s) => sum + s.attemptedCount, 0),
     difficulty,
+    bestDaySeconds: bestStat?.studySec ?? 0,
+    bestDayKey: bestStat?.key ?? null,
+    bestPriorDaySeconds: bestPriorStat?.studySec ?? 0,
+    perfectWeeks,
+    weekendFullDays,
     stats,
     statsMap,
     streaks,

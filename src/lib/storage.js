@@ -33,6 +33,7 @@ export function defaultState() {
     meta: {
       createdAt: now,
       lastSavedAt: now,
+      weeklyNotes: {},
     },
   }
 }
@@ -85,6 +86,7 @@ function normalizeDay(raw, key) {
     ? raw.leetcode.map((p) => normalizeProblem(p, key)).filter(Boolean)
     : []
   base.note = asString(raw.note, 500)
+  base.frozen = raw.frozen === true
   return base
 }
 
@@ -124,7 +126,15 @@ export function normalizeState(raw) {
     meta: {
       createdAt: asString(raw.meta?.createdAt, 40) || defaults.meta.createdAt,
       lastSavedAt: asString(raw.meta?.lastSavedAt, 40) || defaults.meta.lastSavedAt,
+      weeklyNotes: {},
     },
+  }
+
+  if (isObj(raw.meta?.weeklyNotes)) {
+    for (const [key, note] of Object.entries(raw.meta.weeklyNotes)) {
+      if (!isDateKey(key) || typeof note !== 'string' || !note.trim()) continue
+      state.meta.weeklyNotes[key] = note.slice(0, 500)
+    }
   }
 
   if (isObj(raw.days)) {

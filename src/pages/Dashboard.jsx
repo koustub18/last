@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle,
   ArrowRight,
@@ -9,6 +9,9 @@ import {
   Flame,
   Minus,
   Plus,
+  Share2,
+  Snowflake,
+  Sparkles,
   Target,
   Timer,
   TrendingDown,
@@ -18,8 +21,18 @@ import {
 import { useApp } from '../store/AppContext.jsx'
 import { ACHIEVEMENTS, ACHIEVEMENT_MAP } from '../lib/achievements.js'
 import { CATEGORIES, MISSION } from '../lib/constants.js'
-import { diffDays, formatDuration, formatLong, formatShort, isWeekendKey, todayKey } from '../lib/dates.js'
-import { dailyTargetHours } from '../lib/mission.js'
+import {
+  diffDays,
+  formatDuration,
+  formatLong,
+  formatShort,
+  formatWeekLabel,
+  isWeekendKey,
+  todayKey,
+} from '../lib/dates.js'
+import { loadLastEntry, saveLastEntry } from '../lib/lastEntry.js'
+import { dailyTargetHours, missionDays } from '../lib/mission.js'
+import { computeDayStats, computeWeekReview } from '../lib/stats.js'
 import { cn } from '../lib/utils.js'
 import { AchievementIcon } from '../components/AchievementIcon.jsx'
 import { ProgressRing } from '../components/ProgressRing.jsx'
@@ -180,6 +193,243 @@ function AchievementsPanel({ state, limit = 4 }) {
   )
 }
 
+function chainTone(day) {
+  if (day.isFuture) return 'border border-dashed border-zinc-300/80 bg-transparent dark:border-ink-700'
+  if (day.frozen) return 'bg-violet-500/80'
+  if (day.complete) return 'bg-emerald-500'
+  if (day.studyMet) return 'bg-amber-400'
+  if (day.studySec > 0 || day.solvedCount > 0 || day.attemptedCount > 0) return 'bg-sky-500/55'
+  return 'bg-zinc-200 dark:bg-ink-800'
+}
+
+function chainTitle(day) {
+  const bits = [`Day ${day.dayNumber}`, formatShort(day.key)]
+  if (day.isFuture) bits.push('upcoming')
+  else if (day.frozen) bits.push('grace day')
+  else if (day.complete) bits.push('complete')
+  else if (day.studyMet) bits.push('study minimum met')
+  else if (day.studySec > 0 || day.solvedCount > 0) bits.push('activity logged')
+  else bits.push('no study logged')
+  if (!day.isFuture) bits.push(`${formatDuration(day.studySec)}`, `${day.solvedCount} solved`)
+  return bits.join(' · ')
+}
+
+function MissionChain({ state, summary, today }) {
+  const days = useMemo(
+    () =>
+      missionDays().map(
+        (key) => summary.statsMap.get(key) ?? computeDayStats(state, key, today),
+      ),
+    [state, summary.statsMap, today],
+  )
+  const complete = days.filter((day) => day.complete).length
+  const studyOnly = days.filter((day) => !day.complete && day.studyMet).length
+  const grace = days.filter((day) => day.frozen).length
+
+  return (
+    <Card>
+      <CardHeader
+        title="The 161-day chain"
+        subtitle="One square per day. Hover a square to see the record."
+        icon={CalendarCheck}
+        action={
+          <Badge tone={complete ? 'green' : 'zinc'}>
+            {complete} / {MISSION.totalDays} complete
+          </Badge>
+        }
+      />
+      <div className="flex flex-col gap-4 p-5 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          className="grid grid-flow-col grid-rows-7 gap-1"
+          role="img"
+          aria-label={`Mission chain: ${complete} complete days, ${studyOnly} study-only days, ${grace} grace days.`}
+        >
+          {days.map((day) => (
+            <span
+              key={day.key}
+              title={chainTitle(day)}
+              className={cn(
+                'h-2.5 w-2.5 rounded-[3px] sm:h-3 sm:w-3',
+                chainTone(day),
+                day.isToday && 'ring-2 ring-emerald-400 ring-offset-1 ring-offset-white dark:ring-offset-ink-850',
+              )}
+            />
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 sm:max-w-56">
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-emerald-500" /> Complete
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-amber-400" /> Study only
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-sky-500/55" /> Activity
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-violet-500/80" /> Grace day
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[3px] border border-dashed border-zinc-300 dark:border-ink-700" />{' '}
+            Upcoming
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-zinc-200 dark:bg-ink-800" /> Missed
+          </span>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+function shareText(summary, review) {
+  return [
+    `DSA Mission — Day ${summary.dayNumber} of ${MISSION.totalDays}`,
+    `${summary.daysRemaining} days left · ${summary.daysCompleted} complete days · ${summary.streaks.study.current}-day study streak`,
+    `${formatDuration(summary.actualSeconds)} studied (${summary.overallPercent.toFixed(1)}% of the ${MISSION.plannedHours}h plan)`,
+    review
+      ? `This week: ${review.hours}h / ${review.plannedHours}h · ${review.solvedCount} problems solved`
+      : `${summary.solvedTotal} problems solved so far`,
+  ].join('\n')
+}
+
+function ShareButton({ summary, review, label = 'Share summary', size = 'sm' }) {
+  const { notify } = useApp()
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(shareText(summary, review))
+      notify('Summary copied', 'Paste it wherever you want.', 'success')
+    } catch {
+      notify('Could not copy', 'Clipboard access is blocked in this browser.', 'warning')
+    }
+  }
+  return (
+    <Button variant="secondary" size={size} onClick={copy}>
+      <Share2 className="h-3.5 w-3.5" />
+      {label}
+    </Button>
+  )
+}
+
+function WeeklyReviewCard({ today, review }) {
+  const { dispatch, notify } = useApp()
+  const [note, setNote] = useState(review.note)
+  useEffect(() => {
+    setNote(review.note)
+  }, [review.start, review.note])
+  const dirty = note.trim() !== (review.note || '').trim()
+  const weekNumber = Math.floor(diffDays(MISSION.start, review.start) / 7) + 1
+
+  const save = () => {
+    dispatch({ type: 'SET_WEEK_NOTE', weekStart: review.start, note })
+    notify(
+      note.trim() ? 'Weekly reflection saved' : 'Weekly reflection cleared',
+      formatWeekLabel(review.start),
+      'success',
+    )
+  }
+
+  return (
+    <Card className={cn(review.isSunday && 'border-emerald-500/30')}>
+      <CardHeader
+        title="Weekly review"
+        subtitle={`${formatWeekLabel(review.start)} · Week ${weekNumber} of 23`}
+        icon={CalendarCheck}
+        action={
+          <Badge tone={review.isSunday ? 'green' : 'zinc'}>
+            {review.isSunday ? 'Sunday review' : `${review.elapsed} / 7 days`}
+          </Badge>
+        }
+      />
+      <div className="space-y-4 p-5 pt-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="rounded-xl border border-zinc-200 p-3 dark:border-ink-700">
+            <p className="text-[11px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+              Hours
+            </p>
+            <p className="tabular mt-0.5 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+              {review.hours}h
+            </p>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              of {review.plannedHours}h planned
+            </p>
+          </div>
+          <div className="rounded-xl border border-zinc-200 p-3 dark:border-ink-700">
+            <p className="text-[11px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+              Problems
+            </p>
+            <p className="tabular mt-0.5 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+              {review.solvedCount}
+            </p>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              {review.difficulty.Easy}E · {review.difficulty.Medium}M · {review.difficulty.Hard}H
+            </p>
+          </div>
+          <div className="rounded-xl border border-zinc-200 p-3 dark:border-ink-700">
+            <p className="text-[11px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+              Full days
+            </p>
+            <p className="tabular mt-0.5 text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+              {review.completeDays}
+            </p>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              of {review.elapsed} elapsed
+            </p>
+          </div>
+          <div className="rounded-xl border border-zinc-200 p-3 dark:border-ink-700">
+            <p className="text-[11px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+              Strongest topic
+            </p>
+            <p className="mt-0.5 truncate text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+              {review.topTopic?.topic ?? '—'}
+            </p>
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              {review.topTopic ? `${review.topTopic.solved} solved` : 'No problems yet'}
+            </p>
+          </div>
+        </div>
+
+        {review.attention ? (
+          <p className="rounded-xl border border-amber-500/20 bg-amber-500/[0.06] px-3 py-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+            <span className="font-medium text-zinc-800 dark:text-zinc-100">
+              Worth revisiting: {review.attention.topic}.
+            </span>{' '}
+            {review.attention.mistakes > 0
+              ? `${review.attention.mistakes} mistake note${review.attention.mistakes === 1 ? '' : 's'} recorded.`
+              : `${review.attention.attempted} attempted problem${review.attention.attempted === 1 ? '' : 's'} still open.`}
+          </p>
+        ) : null}
+
+        <div>
+          <label
+            htmlFor="weekly-reflection"
+            className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400"
+          >
+            What slowed you down?
+          </label>
+          <Textarea
+            id="weekly-reflection"
+            rows={2}
+            maxLength={500}
+            className="mt-2"
+            placeholder="One sentence is enough. Future you will thank present you."
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              Saved with this week's record.
+            </p>
+            <Button variant="secondary" size="sm" onClick={save} disabled={!dirty}>
+              Save reflection
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
 function MissionStats({ summary }) {
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -214,14 +464,23 @@ function MissionStats({ summary }) {
 }
 
 function QuickLogModal({ open, onClose }) {
-  const { dispatch, today, notify } = useApp()
+  const { dispatch, today, notify, summary } = useApp()
   const [form, setForm] = useState({ category: 'DSA', hours: '', minutes: '', note: '' })
   const [error, setError] = useState('')
 
   useEffect(() => {
     if (!open) return
-    setForm({ category: 'DSA', hours: '', minutes: '', note: '' })
+    const last = loadLastEntry()
+    const remaining = summary.todayStats?.remainingSec ?? 0
+    const prefill = remaining >= 60 ? remaining : last.durationSec
+    setForm({
+      category: last.category,
+      hours: prefill ? String(Math.floor(prefill / 3600)) : '',
+      minutes: prefill ? String(Math.floor((prefill % 3600) / 60)) : '',
+      note: '',
+    })
     setError('')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   const submit = (event) => {
@@ -255,6 +514,7 @@ function QuickLogModal({ open, onClose }) {
       now: Date.now(),
       today,
     })
+    saveLastEntry({ category: form.category, durationSec })
     notify('Study time added', `${formatDuration(durationSec)} on ${formatShort(today)}.`)
     onClose()
   }
@@ -336,6 +596,89 @@ function QuickLogModal({ open, onClose }) {
   )
 }
 
+function pendingRiskText(stats) {
+  const pending = []
+  if (!stats.studyMet) pending.push(`${formatDuration(stats.remainingSec)} of study`)
+  if (!stats.leetcodeMet) pending.push('one solved LeetCode problem')
+  return `Still needed: ${pending.join(' and ')}`
+}
+
+function StreakRiskBanner({ summary, today, onLog }) {
+  const { dispatch, notify, dismissToast, timeOfDay, realToday } = useApp()
+  const stats = summary.todayStats
+  if (summary.phase !== 'active' || realToday < MISSION.start || !stats) return null
+  const streak = summary.streaks.study.current
+  const graceUsedThisMonth = summary.stats.some(
+    (s) => s.key.slice(0, 7) === today.slice(0, 7) && s.frozen,
+  )
+  const canFreeze = !stats.complete && !stats.frozen && !graceUsedThisMonth
+
+  const useGrace = () => {
+    dispatch({ type: 'SET_GRACE_DAY', dateKey: today, frozen: true, today })
+    const toastId = notify('Grace day used', 'Today will not break your streak.', 'success', {
+      duration: 7000,
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          dispatch({ type: 'SET_GRACE_DAY', dateKey: today, frozen: false, today })
+          dismissToast(toastId)
+          notify('Grace day removed', 'Today counts toward your streak again.')
+        },
+      },
+    })
+  }
+
+  if (stats.frozen) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-500/25 bg-violet-500/[0.08] px-4 py-3">
+        <div className="flex items-start gap-2.5">
+          <Snowflake className="mt-0.5 h-4 w-4 shrink-0 text-violet-500" aria-hidden="true" />
+          <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+            <span className="font-medium text-zinc-800 dark:text-zinc-100">Grace day active.</span>{' '}
+            Your streak is protected today. Any work you log still counts.
+          </p>
+        </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => dispatch({ type: 'SET_GRACE_DAY', dateKey: today, frozen: false, today })}
+        >
+          Remove grace day
+        </Button>
+      </div>
+    )
+  }
+
+  if (stats.complete || timeOfDay < '20:00' || streak < 1) return null
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/[0.08] px-4 py-3">
+      <div className="flex items-start gap-2.5">
+        <Flame className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
+        <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+          <span className="font-medium text-zinc-800 dark:text-zinc-100">
+            Your {streak}-day streak is at risk.
+          </span>{' '}
+          {pendingRiskText(stats)} before midnight.
+          {graceUsedThisMonth ? ' Grace day already used this month.' : ''}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {canFreeze ? (
+          <Button variant="secondary" size="sm" onClick={useGrace}>
+            <Snowflake className="h-3.5 w-3.5" />
+            Use grace day
+          </Button>
+        ) : null}
+        <Button size="sm" onClick={onLog}>
+          <Timer className="h-3.5 w-3.5" />
+          Log time
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 function ActiveView({ summary }) {
   const { state, today, realToday } = useApp()
   const [quickLogOpen, setQuickLogOpen] = useState(false)
@@ -364,6 +707,16 @@ function ActiveView({ summary }) {
     ? diffDays(todayKey(new Date(state.settings.lastExportAt)), realToday)
     : null
   const needsBackup = hasActivity && (exportAge === null || exportAge > 7)
+  const review = useMemo(() => computeWeekReview(state, today), [state, today])
+  const graceUsedThisMonth = summary.stats.some(
+    (s) => s.key.slice(0, 7) === today.slice(0, 7) && s.frozen,
+  )
+  const graceUsedToday = todayStats?.frozen === true
+  const isNewBest =
+    Boolean(todayStats) &&
+    todayStats.studySec > 0 &&
+    summary.bestPriorDaySeconds > 0 &&
+    todayStats.studySec > summary.bestPriorDaySeconds
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -373,7 +726,7 @@ function ActiveView({ summary }) {
         description={`${
           daysToStart > 0
             ? `Mission starts in ${daysToStart} ${daysToStart === 1 ? 'day' : 'days'}. `
-            : ''
+            : `You're on Day ${summary.dayNumber} of ${MISSION.totalDays}. `
         }${isWeekendKey(today) ? 'Weekend' : 'Weekday'} minimum: ${targetHours} hours. ${
           todayStats.complete
             ? 'Both daily tasks are complete.'
@@ -381,7 +734,15 @@ function ActiveView({ summary }) {
               ? 'This is a preview of Day 1.'
               : 'The day is not complete yet.'
         }`}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone="zinc">{summary.daysRemaining} days left</Badge>
+            <ShareButton summary={summary} review={review} />
+          </div>
+        }
       />
+
+      <StreakRiskBanner summary={summary} today={today} onLog={() => setQuickLogOpen(true)} />
 
       {needsBackup ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3">
@@ -402,6 +763,52 @@ function ActiveView({ summary }) {
           </ButtonLink>
         </div>
       ) : null}
+
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <StreakCard label="Study streak" data={summary.streaks.study} icon={Flame} />
+        <StreakCard
+          label="LeetCode streak"
+          data={summary.streaks.leetcode}
+          icon={Code2}
+          accent="blue"
+        />
+        <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-soft dark:border-ink-700/80 dark:bg-ink-850">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+              Weekly consistency
+            </span>
+            <span className="grid h-7 w-7 place-items-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
+              <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+          </div>
+          <div className="mt-2 flex items-baseline gap-1.5">
+            <span className="tabular text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+              {summary.weekly.percent}%
+            </span>
+          </div>
+          <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+            {summary.weekly.complete} of {summary.weekly.elapsed} full days this week
+          </p>
+        </div>
+        <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-soft dark:border-ink-700/80 dark:bg-ink-850">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+              Grace day
+            </span>
+            <span className="grid h-7 w-7 place-items-center rounded-lg border border-violet-500/20 bg-violet-500/10 text-violet-500">
+              <Snowflake className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+          </div>
+          <div className="mt-2 flex items-baseline gap-1.5">
+            <span className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+              {graceUsedToday ? 'Active' : graceUsedThisMonth ? 'Used' : 'Ready'}
+            </span>
+          </div>
+          <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+            One per month · protects your streak
+          </p>
+        </div>
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Card className="relative overflow-hidden p-5 sm:p-6">
@@ -428,6 +835,18 @@ function ActiveView({ summary }) {
                     Incomplete
                   </Badge>
                 )}
+                {isNewBest ? (
+                  <Badge tone="violet">
+                    <Sparkles className="h-3 w-3" />
+                    Personal best
+                  </Badge>
+                ) : null}
+                {todayStats.frozen ? (
+                  <Badge tone="violet">
+                    <Snowflake className="h-3 w-3" />
+                    Grace day
+                  </Badge>
+                ) : null}
               </div>
               <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-1">
                 <span className="tabular text-4xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
@@ -500,27 +919,30 @@ function ActiveView({ summary }) {
               <span>{summary.daysRemaining} days left</span>
             </div>
           </div>
-
         </Card>
       </div>
 
       <Card
         className={cn(
           'overflow-hidden',
-          todayStats.complete && 'border-emerald-500/30',
+          todayStats.complete && 'seal-pop border-emerald-500/30',
         )}
       >
         <CardHeader
-          title="Today's tasks"
+          title={todayStats.complete ? `Day ${summary.dayNumber} sealed` : "Today's tasks"}
           subtitle={
             todayStats.complete
-              ? 'Study minimum and a solved problem are both recorded.'
+              ? 'Study minimum and a solved problem are both recorded. Come back tomorrow.'
               : `Still pending: ${pending.join(', ')}.`
           }
           action={
-            <Badge tone={todayStats.complete ? 'green' : 'amber'}>
-              {todayStats.tasksMet} / 2
-            </Badge>
+            todayStats.complete ? (
+              <Badge tone="green" dot>
+                Complete
+              </Badge>
+            ) : (
+              <Badge tone="amber">{todayStats.tasksMet} / 2</Badge>
+            )
           }
         />
         <div className="mt-4 divide-y divide-zinc-100 dark:divide-ink-800">
@@ -559,39 +981,13 @@ function ActiveView({ summary }) {
         </div>
       </Card>
 
-      {hasActivity ? (
-        <>
-          <MissionStats summary={summary} />
+      {hasActivity ? <MissionStats summary={summary} /> : null}
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <StreakCard label="Study streak" data={summary.streaks.study} icon={Flame} />
-            <StreakCard
-              label="LeetCode streak"
-              data={summary.streaks.leetcode}
-              icon={Code2}
-              accent="blue"
-            />
-            <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-soft dark:border-ink-700/80 dark:bg-ink-850">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
-                  Weekly consistency
-                </span>
-                <span className="grid h-7 w-7 place-items-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
-                  <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-              </div>
-              <div className="mt-2 flex items-baseline gap-1.5">
-                <span className="tabular text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-                  {summary.weekly.percent}%
-                </span>
-              </div>
-              <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                {summary.weekly.complete} of {summary.weekly.elapsed} full days this week
-              </p>
-            </div>
-          </div>
-        </>
+      {daysToStart === 0 ? (
+        <WeeklyReviewCard today={today} review={review} />
       ) : null}
+
+      <MissionChain state={state} summary={summary} today={today} />
 
       <AchievementsPanel state={state} />
 
@@ -608,7 +1004,18 @@ function EndedView({ summary, state }) {
         eyebrow="Final record"
         title="Mission ended"
         description={`The 161-day window closed on ${formatLong(MISSION.end)}. Nothing below has been reset or adjusted.`}
-        action={<Badge tone={summary.daysCompleted === MISSION.totalDays ? 'green' : 'zinc'}>Final</Badge>}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge tone={summary.daysCompleted === MISSION.totalDays ? 'green' : 'zinc'}>
+              Final
+            </Badge>
+            <ShareButton
+              summary={summary}
+              review={computeWeekReview(state, MISSION.end)}
+              label="Share final summary"
+            />
+          </div>
+        }
       />
       <Card className="p-5 sm:p-6">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center">

@@ -28,6 +28,7 @@ import {
   missionWeekStart,
 } from '../lib/mission.js'
 import { computeDayStats } from '../lib/stats.js'
+import { loadLastEntry, saveLastEntry } from '../lib/lastEntry.js'
 import { cn } from '../lib/utils.js'
 import { ProgressRing } from '../components/ProgressRing.jsx'
 import {
@@ -133,13 +134,13 @@ function TodaySummary() {
 
 function ManualEntry() {
   const { state, dispatch, today, phase, notify } = useApp()
-  const [form, setForm] = useState({
+  const [form, setForm] = useState(() => ({
     date: today,
-    category: 'DSA',
+    category: loadLastEntry().category,
     hours: '',
     minutes: '',
     note: '',
-  })
+  }))
   const [error, setError] = useState('')
   const canLog = phase === 'active'
 
@@ -182,6 +183,7 @@ function ManualEntry() {
       now: Date.now(),
       today,
     })
+    saveLastEntry({ category: form.category, durationSec })
     notify('Manual time added', `${formatDuration(durationSec)} on ${formatShort(form.date)}.`)
     setForm((current) => ({ ...current, hours: '', minutes: '', note: '' }))
   }
@@ -539,7 +541,7 @@ function HistorySection({ selectedDate, setSelectedDate }) {
         </Button>
         <div className="ml-auto flex items-center gap-2">
           {statusBadge()}
-          <Badge tone="zinc">{dailyTargetHours(selectedDate)}h target</Badge>
+          <Badge tone="zinc">{dailyTargetHours(selectedDate)}h min</Badge>
         </div>
       </div>
 

@@ -14,25 +14,43 @@ export const ACHIEVEMENTS = [
   {
     id: 'first-full-day',
     title: 'First complete day',
-    description: 'Study target and solved LeetCode problem — both done in one day.',
+    description: 'Study minimum and a solved LeetCode problem — both done in one day.',
     icon: 'CheckCircle2',
+  },
+  {
+    id: 'first-hard',
+    title: 'First Hard solved',
+    description: 'You solved a Hard problem. No shortcuts.',
+    icon: 'Trophy',
+  },
+  {
+    id: 'weekend-complete',
+    title: 'Weekend warrior',
+    description: 'A weekend day with both daily goals complete.',
+    icon: 'CalendarCheck',
+  },
+  {
+    id: 'perfect-week',
+    title: 'Perfect week',
+    description: 'Seven straight complete days inside one mission week.',
+    icon: 'Medal',
   },
   {
     id: 'study-streak-3',
     title: '3-day study streak',
-    description: 'Three consecutive days of hitting the study target.',
+    description: 'Three consecutive days of hitting the study minimum.',
     icon: 'Flame',
   },
   {
     id: 'study-streak-7',
     title: '7-day study streak',
-    description: 'A full week without missing a study target.',
+    description: 'A full week without missing a study minimum.',
     icon: 'Flame',
   },
   {
     id: 'study-streak-14',
     title: '14-day study streak',
-    description: 'Two disciplined weeks of study targets met.',
+    description: 'Two disciplined weeks of study minimums met.',
     icon: 'Flame',
   },
   {
@@ -122,6 +140,9 @@ export function getUnlockedAchievements(summary) {
   const checks = {
     'first-session': summary.sessionCount >= 1,
     'first-full-day': summary.fullDays >= 1,
+    'first-hard': summary.difficulty.Hard >= 1,
+    'weekend-complete': summary.weekendFullDays >= 1,
+    'perfect-week': summary.perfectWeeks >= 1,
     'study-streak-3': streaks.study.longest >= 3,
     'study-streak-7': streaks.study.longest >= 7,
     'study-streak-14': streaks.study.longest >= 14,

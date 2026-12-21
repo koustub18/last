@@ -1,6 +1,6 @@
 # DSA Mission Tracker
 
-A strict, local-first personal study tracker for a **161-day DSA-in-Python mission**:
+A focused, local-first personal study tracker for a **161-day DSA-in-Python mission**:
 **1 January 2027 → 10 June 2027** (Asia/Kolkata).
 
 The tracker only reports what you actually record. Nothing is pre-filled, simulated, or
@@ -13,21 +13,23 @@ auto-reset.
 | Start | 1 January 2027 |
 | End | 10 June 2027 |
 | Duration | 161 days |
-| Weekday study target (Mon–Fri) | 8 hours |
-| Weekend study target (Sat–Sun) | 10 hours |
+| Weekday study minimum (Mon–Fri) | 8 hours (extra time always counts) |
+| Weekend study minimum (Sat–Sun) | 10 hours (extra time always counts) |
 | Total planned study | 115 × 8h + 46 × 10h = **1,380 hours** |
 | LeetCode | At least **1 solved** problem per day (attempted ≠ solved) |
+| Grace day | One per calendar month; protects the streak without counting the day as complete |
 | Time zone | Asia/Kolkata (IST) for all date boundaries |
 
 A day counts as **complete** only when both are recorded for that date:
 
-1. the full 8h/10h study target logged manually,
+1. at least the 8h/10h study minimum logged manually (9h on a weekday or 12h on a weekend is
+   fine and counts),
 2. at least one LeetCode problem marked **solved** (attempts are counted separately and
    never count as solved).
 
 Past days without both tasks stay visible as incomplete/missed. Future days can never
-be completed. Study time is entered manually; there is no automatic timer. There is no way to
-lower a target.
+be completed. Study time is entered manually; there is no automatic timer. Minimums cannot be
+lowered, and a grace day protects an active streak without faking a complete day.
 
 **Mission weeks and months:** weeks are 7-day blocks counted from Day 1, not calendar
 Mon–Sun weeks — Week 1 is **1–7 Jan**, Week 2 is **8–14 Jan**, and so on (23 weeks × 60h =
@@ -37,8 +39,9 @@ that calendar month (e.g. January 2027 = 21 weekdays × 8h + 10 weekend days × 
 
 ## Pages
 
-- **Dashboard** — day number, progress ring, today's two-task check-in, pace, streaks,
-  weekly consistency, milestones.
+- **Dashboard** — day number, streak strip, completion-seal moment, grace day, check-in,
+  pace, the 161-day chain, weekly review with reflection, weekly consistency, milestones,
+  pre-mission countdown, backup reminder, and a copyable summary.
 - **Study Tracker** — manual study entries with hours, minutes, category, and what you
   studied; edit/delete entries, per-date record history, weekly and monthly totals.
 - **LeetCode Tracker** — today's solved/attempted status, link to LeetCode, add problem form
@@ -59,7 +62,7 @@ Requires Node.js 20+.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 22 core-logic tests (node:test)
+npm test           # 26 core-logic tests (node:test)
 npm run build      # production build into dist/
 npm run preview    # serve the production build locally
 ```
@@ -83,9 +86,10 @@ records for those dates — use **Reset all data** before starting for real.
 
 ### Opening before 1 January 2027
 
-There is no countdown or preview mode. Any real date before 1 January 2027 is treated as
-mission day 1 so the tracker is immediately usable. Anything you log is stored as a real record
-for that date. Reset all data before the real mission starts if you used test entries.
+There is no separate preview mode. Any real date before 1 January 2027 is treated as
+mission day 1 so the tracker is immediately usable, and the Dashboard shows a countdown to
+the real start. Anything you log is stored as a real record for that date. Reset all data
+before the real mission starts if you used test entries.
 
 ## Reminders — important limitation
 
@@ -118,7 +122,7 @@ src/store/reducer.js       Pure reducer (unit tested in Node)
 src/store/AppContext.jsx   Provider: persistence, reminders, toasts, theme
 src/components/            Layout, UI primitives, progress ring, icons
 src/pages/                 Dashboard, StudyTracker, LeetCodeTracker, Analytics, Settings
-tests/core.test.js         22 node:test tests for logic, storage, reducer
+tests/core.test.js         26 node:test tests for logic, storage, reducer
 ```
 
 ## Testing checklist (manual)
@@ -126,7 +130,8 @@ tests/core.test.js         22 node:test tests for logic, storage, reducer
 Run `npm run dev`, open the app, and verify:
 
 **Active day (opens directly on Day 1 before 1 Jan 2027; real date afterwards)**
-- [ ] No countdown or preview screen; the Dashboard is immediately usable.
+- [ ] Before the real start, the Dashboard shows a countdown to 1 Jan 2027 and a preview of
+      Day 1.
 - [ ] No study timer exists; time is added only through the manual form.
 - [ ] Add study time manually (hours/minutes/category/what you studied) → entry appears in
       history labeled `Manual` and a toast confirms the duration.
