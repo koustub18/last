@@ -2,12 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   addDays,
+  addMonths,
   dayOfWeek,
   diffDays,
   formatDuration,
   isDateKey,
   isWeekendKey,
   keyToUTC,
+  monthGrid,
   nowTimeKey,
   todayKey,
   weekStartKey,
@@ -29,7 +31,9 @@ import {
   buildDayStatsMap,
   computeDayStats,
   computeMissionSummary,
+  computeRevisionQueue,
   computeStreaks,
+  computeTopicMastery,
   computeWeekReview,
   findDuplicateProblem,
   getCategoryTotals,
@@ -38,7 +42,13 @@ import {
   isValidLeetCodeUrl,
   nameFromLeetCodeUrl,
 } from '../src/lib/stats.js'
-import { defaultState, normalizeState, parseImport, buildExport } from '../src/lib/storage.js'
+import {
+  defaultState,
+  normalizeState,
+  parseImport,
+  buildExport,
+  mergeStates,
+} from '../src/lib/storage.js'
 import { reducer } from '../src/store/reducer.js'
 import { getUnlockedAchievements } from '../src/lib/achievements.js'
 import { MISSION } from '../src/lib/constants.js'
@@ -63,6 +73,9 @@ const problem = (name, difficulty = 'Easy', status = 'solved') => ({
   status,
   dateSolved: '2027-01-01',
   createdAt: Date.now(),
+  starred: false,
+  mistake: '',
+  revisedOn: null,
 })
 const makeDay = (key, { sessions = [], leetcode = [] } = {}) => ({
   date: key,
@@ -789,4 +802,189 @@ test('grace days and weekly notes survive normalization and export', () => {
   assert.equal(imported.ok, true)
   assert.equal(imported.state.days['2027-01-04'].frozen, true)
   assert.equal(imported.state.meta.weeklyNotes['2027-01-01'], 'Slow mornings.')
+})
+
+test('calendar helpers build Monday-first month grids across mission months', () => {
+  assert.equal(addMonths('2027-01', -1), '2026-12')
+  assert.equal(addMonths('2027-12', 1), '2028-01')
+  const january = monthGrid('2027-01')
+  assert.equal(january.length, 35)
+  assert.equal(january.slice(0, 4).every((cell) => cell === null), true)
+  assert.equal(january[4], '2027-01-01')
+  assert.equal(january.at(-1), '2027-01-31')
+  const february = monthGrid('2027-02')
+  assert.equal(february.length, 28)
+  assert.equal(february[0], '2027-02-01')
+  assert.deepEqual(monthGrid('2027-13'), [])
+  assert.deepEqual(monthGrid('not-a-month'), [])
+})
+
+test('revision queue surfaces starred and mistake-note problems oldest first', () => {
+  const oldStar = { ...problem('Old star'), starred: true, createdAt: 300 }
+  const oldNote = { ...problem('Old note'), mistake: 'Forgot base case', topic: 'DP', createdAt: 100 }
+  const newNote = { ...problem('New note'), mistake: 'Off by one', topic: 'Graphs', createdAt: 200 }
+  const plain = { ...problem('Plain'), createdAt: 1 }
+  const state = makeState({
+    '2027-01-01': makeDay('2027-01-01', { leetcode: [oldStar, plain] }),
+    '2027-01-02': makeDay('2027-01-02', { leetcode: [oldNote, newNote] }),
+  })
+  const queue = computeRevisionQueue(state, '2027-01-05')
+  assert.equal(queue.total, 3)
+  assert.equal(queue.starred, 1)
+  assert.equal(queue.withNotes, 2)
+  assert.deepEqual(
+    queue.items.map((item) => item.problem.name),
+    ['Old star', 'Old note', 'New note'],
+  )
+
+  const revised = reducer(state, {
+    type: 'SET_PROBLEM_REVISED',
+    dateKey: '2027-01-01',
+    id: oldStar.id,
+    revisedOn: '2027-01-05',
+    today: '2027-01-05',
+  })
+  const after = computeRevisionQueue(revised, '2027-01-05')
+  assert.equal(after.revisedToday, 1)
+  assert.equal(after.items.at(-1).problem.name, 'Old star')
+  // Future revision dates are rejected.
+  assert.equal(
+    reducer(state, {
+      type: 'SET_PROBLEM_REVISED',
+      dateKey: '2027-01-01',
+      id: oldStar.id,
+      revisedOn: '2027-01-06',
+      today: '2027-01-05',
+    }),
+    state,
+  )
+  const normalized = normalizeState(revised)
+  assert.equal(normalized.days['2027-01-01'].leetcode[0].revisedOn, '2027-01-05')
+})
+
+test('topic mastery sorts weakest topics first from real attempts and mistakes', () => {
+  const state = makeState({
+    '2027-01-01': makeDay('2027-01-01', {
+      leetcode: [
+        { ...problem('Arrays solved'), topic: 'Arrays', status: 'solved' },
+        { ...problem('Arrays attempted'), topic: 'Arrays', status: 'attempted', mistake: 'Edge case' },
+        { ...problem('DP solved'), topic: 'DP', status: 'solved' },
+      ],
+    }),
+    '2027-01-03': makeDay('2027-01-03', {
+      leetcode: [
+        { ...problem('Graphs solved'), topic: 'Graphs', status: 'solved', dateSolved: '2027-01-03' },
+        { ...problem('Graphs attempt 1'), topic: 'Graphs', status: 'attempted', dateSolved: '2027-01-03' },
+        { ...problem('Graphs attempt 2'), topic: 'Graphs', status: 'attempted', mistake: 'BFS order' },
+        { ...problem('Untagged solved'), topic: '' },
+      ],
+    }),
+  })
+  const mastery = computeTopicMastery(state, '2027-01-05')
+  assert.deepEqual(
+    mastery.map((entry) => entry.topic),
+    ['Graphs', 'Arrays', 'DP', 'Untagged'],
+  )
+  const graphs = mastery[0]
+  assert.equal(graphs.solved, 1)
+  assert.equal(graphs.attempted, 2)
+  assert.equal(graphs.mistakes, 1)
+  assert.equal(graphs.score, -2)
+  assert.equal(graphs.lastPracticed, '2027-01-03')
+  const arrays = mastery[1]
+  assert.equal(arrays.solved, 1)
+  assert.equal(arrays.mistakes, 1)
+  assert.equal(arrays.score, -1)
+})
+
+test('day plans store one plan per date and validate mission dates', () => {
+  const empty = defaultState()
+  const planned = reducer(empty, {
+    type: 'SET_DAY_PLAN',
+    dateKey: '2027-01-01',
+    plan: 'Graphs BFS/DFS + 2 medium problems',
+  })
+  assert.equal(planned.meta.plans['2027-01-01'], 'Graphs BFS/DFS + 2 medium problems')
+  assert.equal(
+    reducer(planned, { type: 'SET_DAY_PLAN', dateKey: '2027-12-01', plan: 'Outside mission' }),
+    planned,
+  )
+  const cleared = reducer(planned, { type: 'SET_DAY_PLAN', dateKey: '2027-01-01', plan: '   ' })
+  assert.equal(cleared.meta.plans['2027-01-01'], undefined)
+
+  const raw = {
+    ...planned,
+    meta: { ...planned.meta, plans: { '2027-01-01': 'Valid plan', 'bad-key': 'Ignored' } },
+  }
+  const normalized = normalizeState(raw)
+  assert.equal(normalized.meta.plans['2027-01-01'], 'Valid plan')
+  assert.equal(normalized.meta.plans['bad-key'], undefined)
+  const imported = parseImport(JSON.stringify(buildExport(normalized)), '2027-01-05')
+  assert.equal(imported.ok, true)
+  assert.equal(imported.state.meta.plans['2027-01-01'], 'Valid plan')
+})
+
+test('backup merge unions records, skips duplicates, and keeps local settings', () => {
+  const baseProblem = {
+    ...problem('Two Sum'),
+    id: 'p-base',
+    mistake: 'Local note',
+    revisedOn: '2027-01-04',
+  }
+  const base = makeState(
+    {
+      '2027-01-01': makeDay('2027-01-01', {
+        sessions: [{ ...session(4), id: 's-base' }, ...[]],
+        leetcode: [baseProblem],
+      }),
+      '2027-01-02': { ...makeDay('2027-01-02'), frozen: true },
+    },
+  )
+  base.settings.theme = 'light'
+  base.meta.weeklyNotes = { '2027-01-01': 'Local reflection' }
+  base.meta.plans = { '2027-01-05': 'Local plan' }
+
+  const incoming = makeState({
+    '2027-01-01': makeDay('2027-01-01', {
+      sessions: [
+        { ...session(4), id: 's-base' },
+        { ...session(2), id: 's-backup', category: 'Core CS / Revision' },
+      ],
+      leetcode: [
+        { ...problem('Two Sum'), id: 'p-other-id', mistake: 'Backup note' },
+        { ...baseProblem, mistake: 'Backup note', starred: true, revisedOn: '2027-01-05' },
+        { ...problem('Valid Parentheses'), id: 'p-backup', topic: 'Stack' },
+      ],
+    }),
+    '2027-01-03': { ...makeDay('2027-01-03'), frozen: true },
+    '2027-02-01': { ...makeDay('2027-02-01'), frozen: true },
+  })
+  incoming.settings.theme = 'dark'
+  incoming.meta.weeklyNotes = { '2027-01-01': 'Backup reflection', '2027-01-08': 'Week 2 note' }
+  incoming.meta.plans = { '2027-01-05': 'Backup plan', '2027-01-06': 'Week 2 plan' }
+  incoming.achievements = { 'first-session': '2027-01-01' }
+
+  const merged = reducer(base, { type: 'IMPORT_MERGE', state: incoming, now: 123456 })
+  assert.equal(merged.settings.theme, 'light')
+  assert.deepEqual(
+    merged.days['2027-01-01'].sessions.map((item) => item.id).sort(),
+    ['s-backup', 's-base'],
+  )
+  assert.equal(merged.days['2027-01-01'].leetcode.length, 2)
+  const kept = merged.days['2027-01-01'].leetcode.find((item) => item.id === 'p-base')
+  assert.equal(kept.mistake, 'Local note')
+  assert.equal(kept.revisedOn, '2027-01-05')
+  assert.equal(merged.days['2027-01-01'].leetcode.some((item) => item.id === 'p-backup'), true)
+  assert.equal(merged.days['2027-01-02'].frozen, true)
+  // Base already used January's grace day, so the imported one is dropped.
+  assert.equal(merged.days['2027-01-03'].frozen, false)
+  assert.equal(merged.days['2027-02-01'].frozen, true)
+  assert.equal(merged.meta.weeklyNotes['2027-01-01'], 'Local reflection')
+  assert.equal(merged.meta.weeklyNotes['2027-01-08'], 'Week 2 note')
+  assert.equal(merged.meta.plans['2027-01-05'], 'Local plan')
+  assert.equal(merged.meta.plans['2027-01-06'], 'Week 2 plan')
+  assert.equal(merged.achievements['first-session'], '2027-01-01')
+
+  const direct = mergeStates(base, incoming)
+  assert.equal(direct.days['2027-01-01'].sessions.length, 2)
 })

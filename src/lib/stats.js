@@ -235,6 +235,81 @@ export function computeWeeklyConsistency(state, today) {
   return { complete, elapsed: keys.length, percent: Math.round((complete / keys.length) * 100) }
 }
 
+export function computeRevisionQueue(state, today) {
+  const items = []
+  elapsedMissionDays(today).forEach((key) => {
+    const day = state.days?.[key]
+    if (!day || !Array.isArray(day.leetcode)) return
+    day.leetcode.forEach((problem) => {
+      const hasNote =
+        typeof problem.mistake === 'string' && problem.mistake.trim().length > 0
+      if (problem.starred !== true && !hasNote) return
+      items.push({
+        dateKey: key,
+        problem,
+        hasNote,
+        starred: problem.starred === true,
+      })
+    })
+  })
+
+  items.sort((a, b) => {
+    const ar = a.problem.revisedOn || ''
+    const br = b.problem.revisedOn || ''
+    if (!ar !== !br) return ar ? 1 : -1
+    if (ar !== br) return ar < br ? -1 : 1
+    if (a.starred !== b.starred) return a.starred ? -1 : 1
+    if (a.dateKey !== b.dateKey) return a.dateKey < b.dateKey ? -1 : 1
+    return (a.problem.createdAt ?? 0) - (b.problem.createdAt ?? 0)
+  })
+
+  return {
+    items,
+    total: items.length,
+    revisedToday: items.filter((item) => item.problem.revisedOn === today).length,
+    starred: items.filter((item) => item.starred).length,
+    withNotes: items.filter((item) => item.hasNote).length,
+  }
+}
+
+export function computeTopicMastery(state, today) {
+  const byTopic = new Map()
+  elapsedMissionDays(today).forEach((key) => {
+    const day = state.days?.[key]
+    if (!day || !Array.isArray(day.leetcode)) return
+    day.leetcode.forEach((problem) => {
+      const topic = (problem.topic || '').trim() || 'Untagged'
+      const entry = byTopic.get(topic) || {
+        topic,
+        solved: 0,
+        attempted: 0,
+        mistakes: 0,
+        total: 0,
+        lastPracticed: null,
+      }
+      if (problem.status === 'solved') entry.solved += 1
+      else entry.attempted += 1
+      if (problem.mistake && problem.mistake.trim()) entry.mistakes += 1
+      entry.total += 1
+      const practicedOn = isDateKey(problem.dateSolved) ? problem.dateSolved : key
+      if (!entry.lastPracticed || practicedOn > entry.lastPracticed) {
+        entry.lastPracticed = practicedOn
+      }
+      byTopic.set(topic, entry)
+    })
+  })
+
+  return [...byTopic.values()]
+    .map((entry) => ({ ...entry, score: entry.solved - entry.attempted - entry.mistakes }))
+    .sort(
+      (a, b) =>
+        a.score - b.score ||
+        a.solved - b.solved ||
+        b.mistakes - a.mistakes ||
+        a.topic.localeCompare(b.topic),
+    )
+}
+
 export function computeMissionSummary(state, today) {
   const phase = missionPhase(today)
   const anchor = phase === 'ended' ? MISSION_END : today

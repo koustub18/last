@@ -7,6 +7,7 @@ import { ToastViewport } from './components/ui.jsx'
 import { Dashboard } from './pages/Dashboard.jsx'
 import { StudyTracker } from './pages/StudyTracker.jsx'
 import { LeetCodeTracker } from './pages/LeetCodeTracker.jsx'
+import { RevisionQueue } from './pages/RevisionQueue.jsx'
 import { Settings } from './pages/Settings.jsx'
 
 // Charts are only needed on Analytics; keep the dashboard payload small.
@@ -31,6 +32,7 @@ function Router() {
     dashboard: <Dashboard />,
     study: <StudyTracker />,
     leetcode: <LeetCodeTracker />,
+    revise: <RevisionQueue />,
     analytics: (
       <Suspense fallback={<PageLoader />}>
         <Analytics />

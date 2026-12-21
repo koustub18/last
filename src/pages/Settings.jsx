@@ -316,14 +316,24 @@ function DataSection() {
     }
   }
 
-  const confirmImport = () => {
+  const confirmImport = (mode = 'replace') => {
     if (!importPreview) return
-    dispatch({ type: 'IMPORT_DATA', state: importPreview.state, now: Date.now() })
-    notify(
-      'Backup imported',
-      `${importPreview.dayCount} daily record${importPreview.dayCount === 1 ? '' : 's'} restored.`,
-      'success',
-    )
+    const dayCount = importPreview.dayCount
+    if (mode === 'merge') {
+      dispatch({ type: 'IMPORT_MERGE', state: importPreview.state, now: Date.now() })
+      notify(
+        'Backup merged',
+        `${dayCount} daily record${dayCount === 1 ? '' : 's'} combined with your current data. Settings stayed local.`,
+        'success',
+      )
+    } else {
+      dispatch({ type: 'IMPORT_DATA', state: importPreview.state, now: Date.now() })
+      notify(
+        'Backup imported',
+        `${dayCount} daily record${dayCount === 1 ? '' : 's'} restored.`,
+        'success',
+      )
+    }
     setImportPreview(null)
   }
 
@@ -423,14 +433,17 @@ function DataSection() {
       <Modal
         open={Boolean(importPreview)}
         onClose={() => setImportPreview(null)}
-        title="Replace current data with this backup?"
-        description="Import replaces all current records. Export the current state first if you are unsure."
+        title="Import this backup?"
+        description="Merge adds the backup to what is already here. Replace wipes current records first. Export your current state if you are unsure."
         footer={
           <>
             <Button variant="secondary" onClick={() => setImportPreview(null)}>
               Cancel
             </Button>
-            <Button onClick={confirmImport}>Import and replace</Button>
+            <Button variant="secondary" onClick={() => confirmImport('merge')}>
+              Merge with current data
+            </Button>
+            <Button onClick={() => confirmImport('replace')}>Import and replace</Button>
           </>
         }
       >
@@ -442,7 +455,13 @@ function DataSection() {
               Future records are rejected.
             </p>
             <p className="text-zinc-500 dark:text-zinc-400">
-              Import replaces current records with the backup's saved study entries.
+              <span className="font-medium text-zinc-700 dark:text-zinc-300">Merge</span> keeps
+              your theme, reminders, and existing records, combines sessions and problems, and
+              skips exact duplicates.
+            </p>
+            <p className="text-zinc-500 dark:text-zinc-400">
+              <span className="font-medium text-zinc-700 dark:text-zinc-300">Replace</span> swaps
+              all current records for the backup.
             </p>
           </div>
         ) : null}

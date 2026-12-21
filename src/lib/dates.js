@@ -104,6 +104,31 @@ function dateFromUTC(ms) {
   return `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`
 }
 
+/** Shift a YYYY-MM month key by whole months. */
+export function addMonths(month, amount) {
+  const [year, monthNumber] = month.split('-').map(Number)
+  const index = year * 12 + (monthNumber - 1) + amount
+  return `${Math.floor(index / 12)}-${pad2((index % 12) + 1)}`
+}
+
+/**
+ * Month cells in Monday-first weeks. Returns YYYY-MM-DD keys and null padding,
+ * always a multiple of seven cells.
+ */
+export function monthGrid(month) {
+  if (typeof month !== 'string' || !/^\d{4}-\d{2}$/.test(month)) return []
+  const [year, monthNumber] = month.split('-').map(Number)
+  if (monthNumber < 1 || monthNumber > 12) return []
+  const first = `${month}-01`
+  if (!isDateKey(first)) return []
+  const daysInMonth = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate()
+  const offset = (dayOfWeek(first) + 6) % 7
+  const cells = Array.from({ length: offset }, () => null)
+  for (let day = 1; day <= daysInMonth; day += 1) cells.push(`${month}-${pad2(day)}`)
+  while (cells.length % 7 !== 0) cells.push(null)
+  return cells
+}
+
 /** Number of days from `from` to `to` (positive if `to` is later). */
 export function diffDays(from, to) {
   return Math.round((keyToUTC(to) - keyToUTC(from)) / MS_PER_DAY)

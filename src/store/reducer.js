@@ -1,12 +1,13 @@
 import { ACHIEVEMENT_MAP } from '../lib/achievements.js'
 import { CATEGORY_IDS } from '../lib/constants.js'
+import { isDateKey } from '../lib/dates.js'
 import { isMissionDay } from '../lib/mission.js'
 import {
   emptyDay,
   findDuplicateProblem,
   isValidLeetCodeUrl,
 } from '../lib/stats.js'
-import { defaultState, normalizeState } from '../lib/storage.js'
+import { defaultState, mergeStates, normalizeState } from '../lib/storage.js'
 import { uid } from '../lib/utils.js'
 
 function withDay(state, key, updater) {
@@ -110,6 +111,7 @@ export function reducer(state, action) {
         starred: problem?.starred === true,
         mistake: String(problem?.mistake || '').slice(0, 500),
         dateSolved: dateKey,
+        revisedOn: null,
         createdAt: now,
       }
       return withDay(state, dateKey, (day) => ({
@@ -176,6 +178,24 @@ export function reducer(state, action) {
         leetcode: day.leetcode.filter((p) => p.id !== id),
       }))
     }
+    case 'SET_PROBLEM_REVISED': {
+      const { dateKey, id, today } = action
+      if (!isMissionDay(dateKey) || dateKey > today) return state
+      const day = state.days[dateKey]
+      if (!day || !day.leetcode.some((p) => p.id === id)) return state
+      const revisedOn = action.revisedOn ?? null
+      if (revisedOn !== null) {
+        if (!isDateKey(revisedOn) || revisedOn > today) return state
+      }
+      const current = day.leetcode.find((p) => p.id === id)
+      if ((current.revisedOn ?? null) === revisedOn) return state
+      return withDay(state, dateKey, (d) => ({
+        ...d,
+        leetcode: d.leetcode.map((p) =>
+          p.id === id ? { ...p, revisedOn } : p,
+        ),
+      }))
+    }
     case 'RESTORE_PROBLEM': {
       const { dateKey, problem } = action
       if (!isMissionDay(dateKey) || !problem) return state
@@ -213,6 +233,15 @@ export function reducer(state, action) {
       else delete weeklyNotes[weekStart]
       return { ...state, meta: { ...state.meta, weeklyNotes } }
     }
+    case 'SET_DAY_PLAN': {
+      const { dateKey } = action
+      if (!isMissionDay(dateKey)) return state
+      const plan = String(action.plan || '').slice(0, 300)
+      const plans = { ...(state.meta?.plans || {}) }
+      if (plan.trim()) plans[dateKey] = plan
+      else delete plans[dateKey]
+      return { ...state, meta: { ...state.meta, plans } }
+    }
     case 'SET_SETTINGS':
       return {
         ...state,
@@ -243,6 +272,13 @@ export function reducer(state, action) {
       return {
         ...imported,
         meta: { ...imported.meta, lastSavedAt: new Date(action.now).toISOString() },
+      }
+    }
+    case 'IMPORT_MERGE': {
+      const merged = mergeStates(state, action.state)
+      return {
+        ...merged,
+        meta: { ...merged.meta, lastSavedAt: new Date(action.now).toISOString() },
       }
     }
     case 'REPLACE_STATE':

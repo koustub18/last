@@ -1,9 +1,12 @@
+import { useEffect, useState } from 'react'
 import {
   BarChart3,
   CalendarDays,
   Code2,
+  Keyboard,
   LayoutDashboard,
   Moon,
+  RotateCcw,
   Settings,
   Sun,
   Timer,
@@ -12,15 +15,24 @@ import {
 import { useApp } from '../store/AppContext.jsx'
 import { formatDuration, formatLong } from '../lib/dates.js'
 import { MISSION } from '../lib/constants.js'
+import { requestQuickLog } from '../lib/quickLog.js'
 import { cn } from '../lib/utils.js'
-import { Badge, ProgressBar } from './ui.jsx'
+import { Badge, Modal, ProgressBar } from './ui.jsx'
 
 export const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', short: 'Home', icon: LayoutDashboard },
   { id: 'study', label: 'Study Tracker', short: 'Study', icon: Timer },
   { id: 'leetcode', label: 'LeetCode', short: 'Code', icon: Code2 },
+  { id: 'revise', label: 'Revision', short: 'Revise', icon: RotateCcw },
   { id: 'analytics', label: 'Analytics', short: 'Stats', icon: BarChart3 },
   { id: 'settings', label: 'Settings', short: 'Settings', icon: Settings },
+]
+
+const SHORTCUTS = [
+  ['L', 'Log study time (opens the quick log)'],
+  ['C', 'Open the LeetCode tracker'],
+  ['?', 'Show keyboard shortcuts'],
+  ['Esc', 'Close an open dialog'],
 ]
 
 function Brand() {
@@ -109,7 +121,7 @@ function Sidebar({ route }) {
   )
 }
 
-function TopBar() {
+function TopBar({ onShortcuts }) {
   const { state, dispatch, today } = useApp()
   const isDark = state.settings.theme !== 'light'
   return (
@@ -128,6 +140,15 @@ function TopBar() {
         </div>
         <div className="flex items-center gap-2">
           <PhaseBadge />
+          <button
+            type="button"
+            onClick={onShortcuts}
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts (?)"
+            className="hidden h-11 w-11 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-800 sm:grid dark:text-zinc-400 dark:hover:bg-ink-800 dark:hover:text-zinc-100"
+          >
+            <Keyboard className="h-4 w-4" />
+          </button>
           <button
             type="button"
             onClick={() =>
@@ -151,7 +172,7 @@ function MobileNav({ route }) {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200 bg-white/95 backdrop-blur-md safe-bottom lg:hidden dark:border-ink-800 dark:bg-ink-950/95"
       aria-label="Primary navigation"
     >
-      <div className="grid grid-cols-5 gap-0.5 px-1.5 pt-1.5">
+      <div className="grid grid-cols-6 gap-0.5 px-1.5 pt-1.5">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon
           const active = route === item.id
@@ -202,6 +223,44 @@ function StorageErrorBanner() {
 }
 
 export function Layout({ route, children }) {
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target
+      if (
+        target instanceof HTMLElement &&
+        target.closest('input, textarea, select, [contenteditable="true"]')
+      ) {
+        return
+      }
+      if (document.querySelector('[role="dialog"]')) return
+      if (event.key === '?') {
+        event.preventDefault()
+        setShortcutsOpen((open) => !open)
+        return
+      }
+      const key = event.key.toLowerCase()
+      if (key === 'c') {
+        event.preventDefault()
+        window.location.hash = '#/leetcode'
+        return
+      }
+      if (key === 'l') {
+        event.preventDefault()
+        if (route === 'dashboard') {
+          window.dispatchEvent(new CustomEvent('dsa:quick-log'))
+        } else {
+          requestQuickLog()
+          window.location.hash = '#/dashboard'
+        }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [route])
+
   return (
     <div className="min-h-screen">
       <a
@@ -212,7 +271,7 @@ export function Layout({ route, children }) {
       </a>
       <Sidebar route={route} />
       <div className="lg:pl-60">
-        <TopBar />
+        <TopBar onShortcuts={() => setShortcutsOpen(true)} />
         <StorageErrorBanner />
         <main
           id="main"
@@ -222,6 +281,26 @@ export function Layout({ route, children }) {
         </main>
       </div>
       <MobileNav route={route} />
+      <Modal
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
+        title="Keyboard shortcuts"
+        description="Shortcuts are ignored while typing in a field."
+      >
+        <ul className="space-y-2">
+          {SHORTCUTS.map(([key, label]) => (
+            <li
+              key={key}
+              className="flex items-center justify-between gap-4 rounded-xl border border-zinc-200 px-3 py-2.5 text-xs dark:border-ink-700"
+            >
+              <span className="text-zinc-600 dark:text-zinc-300">{label}</span>
+              <kbd className="rounded-md border border-zinc-300 bg-zinc-100 px-2 py-0.5 font-mono text-[11px] text-zinc-700 dark:border-ink-700 dark:bg-ink-800 dark:text-zinc-200">
+                {key}
+              </kbd>
+            </li>
+          ))}
+        </ul>
+      </Modal>
     </div>
   )
 }

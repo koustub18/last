@@ -40,20 +40,29 @@ that calendar month (e.g. January 2027 = 21 weekdays × 8h + 10 weekend days × 
 ## Pages
 
 - **Dashboard** — day number, streak strip, completion-seal moment, grace day, check-in,
-  pace, the 161-day chain, weekly review with reflection, weekly consistency, milestones,
-  pre-mission countdown, backup reminder, and a copyable summary.
+  pace, today's plan / plan for tomorrow, the 161-day chain with day 7/14/30/60/100
+  milestone marks, monthly calendar (tap a date to open its study record), weekly review with
+  reflection, weekly consistency, milestones, pre-mission countdown, backup reminder, and a
+  copyable summary.
 - **Study Tracker** — manual study entries with hours, minutes, category, and what you
-  studied; edit/delete entries, per-date record history, weekly and monthly totals.
+  studied; edit/delete entries, per-date record history, search and category filter across
+  all old entries, weekly and monthly totals.
 - **LeetCode Tracker** — today's solved/attempted status, link to LeetCode, add problem form
   with duplicate protection (same problem or URL on the same day is blocked), a star mark
   for tricky problems to do again, a mistake/notes box shown on revision, difficulty and
   topic, searchable/filterable history (search includes mistake notes), easy/medium/hard
   counts.
+- **Revision** — queue of starred problems and mistake notes, oldest revision first, with
+  "Mark revised today" / undo; topic strength list sorted weakest first (solved, attempted,
+  mistake notes, last practiced).
 - **Analytics** — daily study bars vs target, cumulative planned vs actual, weekly study,
   weekly solved problems stacked by difficulty, category distribution, streaks, monthly
   record. Charts render only from recorded data.
 - **Settings** — theme (dark default / light), reminder times and notification permission,
-  JSON export/import, reset with confirmation, mission rules.
+  JSON export, import with **Merge** or **Replace**, reset with confirmation, mission rules.
+
+Keyboard shortcuts on a laptop: `L` opens the quick log, `C` opens LeetCode, `?` shows the
+shortcut list, and `Esc` closes dialogs. Shortcuts are ignored while typing in a field.
 
 ## Quick start (local)
 
@@ -62,7 +71,7 @@ Requires Node.js 20+.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 26 core-logic tests (node:test)
+npm test           # 31 core-logic tests (node:test)
 npm run build      # production build into dist/
 npm run preview    # serve the production build locally
 ```
@@ -77,9 +86,13 @@ records for those dates — use **Reset all data** before starting for real.
   There is no account, no server database, and no analytics.
 - Use **Settings → Export JSON backup** regularly. The app shows how old your last export
   is and warns when no backup exists or the last one is over 7 days old.
-- **Import** validates the file, rejects future records, normalizes invalid entries, asks for
-  confirmation, then replaces the current data. Older backups containing removed GitHub fields
-  import safely: those fields are dropped and study/LeetCode records are preserved.
+- **Import** validates the file, rejects future records, normalizes invalid entries, and opens
+  a confirmation preview with two choices:
+  - **Merge with current data** combines sessions and problems, skips exact duplicates, keeps
+    local settings/theme, and keeps one grace day per month (local grace day wins).
+  - **Import and replace** swaps all current records for the backup.
+  Older backups containing removed GitHub fields import safely: those fields are dropped and
+  study/LeetCode records are preserved.
 - LocalStorage is per browser/profile and can be lost if site data is cleared. Export is the
   backup mechanism.
 - **Reset all data** requires typing `RESET` and cannot be undone.
@@ -115,14 +128,16 @@ The project is a standard static Vite app.
 src/lib/constants.js       Mission constants, categories, difficulties
 src/lib/dates.js           Asia/Kolkata date keys and formatting helpers
 src/lib/mission.js         Phase, targets, elapsed days, date resolution
-src/lib/stats.js           Day stats, streaks, mission summary, chart series, LC validation
-src/lib/storage.js         Defaults, LocalStorage load/save, export/import validation
+src/lib/stats.js           Day stats, streaks, weekly review, revision queue, topic strength
+src/lib/storage.js         Defaults, LocalStorage load/save, export/import/merge validation
 src/lib/achievements.js    Milestones unlocked only from real thresholds
+src/lib/lastEntry.js       Remembers last category/duration for faster manual logging
+src/lib/quickLog.js        Carries the L shortcut across routes to the dashboard quick log
 src/store/reducer.js       Pure reducer (unit tested in Node)
 src/store/AppContext.jsx   Provider: persistence, reminders, toasts, theme
 src/components/            Layout, UI primitives, progress ring, icons
-src/pages/                 Dashboard, StudyTracker, LeetCodeTracker, Analytics, Settings
-tests/core.test.js         26 node:test tests for logic, storage, reducer
+src/pages/                 Dashboard, StudyTracker, LeetCodeTracker, RevisionQueue, Analytics, Settings
+tests/core.test.js         31 node:test tests for logic, storage, reducer
 ```
 
 ## Testing checklist (manual)
@@ -154,6 +169,16 @@ Run `npm run dev`, open the app, and verify:
       partial study keeps the day incomplete.
 - [ ] Reload the page → all data persists.
 - [ ] Analytics shows charts populated from real data only; dark/light toggle restyles them.
+- [ ] Dashboard calendar: click a past/current date → Study Tracker opens on that date; month
+      arrows stay inside Jan–Jun 2027.
+- [ ] Save a plan for tomorrow, reload → it persists; when today has a saved plan it appears
+      at the top with **Clear**.
+- [ ] The 161-day chain shows 5 milestone marks (days 7, 14, 30, 60, 100).
+- [ ] Revision page lists starred/note problems, filters work, **Mark revised today** persists
+      across reload and does not change completed days; Topic strength is weakest first.
+- [ ] Study Tracker search finds entries by note, category label, or date; clearing filters
+      returns to the daily record. Editing/deleting a search result affects its real date.
+- [ ] Keyboard: `L` opens quick log, `C` opens LeetCode, `?` opens shortcuts, `Esc` closes.
 
 **Rules & dates**
 - [ ] A past date with missing work stays incomplete forever.
@@ -163,7 +188,9 @@ Run `npm run dev`, open the app, and verify:
 
 **Data**
 - [ ] Export JSON downloads a file; "last export" updates.
-- [ ] Import an earlier export → confirmation preview appears, then restores the data.
+- [ ] Import an earlier export → preview appears; **Import and replace** restores it.
+- [ ] Import and choose **Merge with current data** → local theme/settings stay, records
+      combine, duplicate sessions/problems are skipped.
 - [ ] Import malformed JSON → clear error, no data changed.
 - [ ] Import a file containing only future records → rejected.
 - [ ] Reset requires typing `RESET` and clears all records.
@@ -171,8 +198,8 @@ Run `npm run dev`, open the app, and verify:
       either fires a browser notification (if granted) or an in-app toast.
 
 **Layout & accessibility**
-- [ ] Desktop: fixed sidebar, five pages reachable.
-- [ ] Mobile (≈390px): bottom navigation with five tabs; no horizontal page overflow.
+- [ ] Desktop: fixed sidebar, six pages reachable.
+- [ ] Mobile (≈390px): bottom navigation with six tabs; no horizontal page overflow.
 - [ ] Keyboard: skip link, focus-visible rings, modals close on Escape.
 
 Core logic, storage, reducer, dedupe, and import/export rules are covered automatically by

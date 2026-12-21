@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const ROUTES = ['dashboard', 'study', 'leetcode', 'analytics', 'settings']
+const ROUTES = ['dashboard', 'study', 'leetcode', 'revise', 'analytics', 'settings']
 
 function parseHash() {
   const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0]

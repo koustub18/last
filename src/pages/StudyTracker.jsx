@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Clock3,
   Plus,
+  Search,
   Trash2,
   Pencil,
 } from 'lucide-react'
@@ -13,6 +14,7 @@ import { CATEGORIES, MISSION } from '../lib/constants.js'
 import {
   addDays,
   formatDuration,
+  formatLong,
   formatMonth,
   formatShort,
   formatTimeFromMs,
@@ -463,6 +465,8 @@ function HistorySection({ selectedDate, setSelectedDate }) {
   const { state, today, phase } = useApp()
   const [editing, setEditing] = useState(null)
   const [deleting, setDeleting] = useState(null)
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState('all')
   const stats = useMemo(
     () => computeDayStats(state, selectedDate, today),
     [state, selectedDate, today],
@@ -474,6 +478,54 @@ function HistorySection({ selectedDate, setSelectedDate }) {
         .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)),
     [state.days, selectedDate],
   )
+  const normalizedQuery = query.trim().toLowerCase()
+  const filtering = normalizedQuery.length > 0 || category !== 'all'
+
+  const searchResults = useMemo(() => {
+    if (!filtering) return []
+    const maxKey = today > MISSION.end ? MISSION.end : today
+    const results = []
+    Object.keys(state.days)
+      .filter((key) => key >= MISSION.start && key <= maxKey)
+      .forEach((key) => {
+        const day = state.days[key]
+        ;(day.sessions || []).forEach((session) => {
+          if (category !== 'all' && session.category !== category) return
+          if (normalizedQuery) {
+            const categoryLabel =
+              CATEGORIES.find((item) => item.id === session.category)?.label || ''
+            const haystack = [
+              session.category,
+              categoryLabel,
+              session.note || '',
+              key,
+              formatShort(key),
+              formatLong(key),
+              formatWeekdayShort(key),
+            ]
+              .join(' ')
+              .toLowerCase()
+            if (!haystack.includes(normalizedQuery)) return
+          }
+          results.push({ session, dateKey: key })
+        })
+      })
+    results.sort((a, b) => {
+      if (a.dateKey === b.dateKey) {
+        return (b.session.createdAt || 0) - (a.session.createdAt || 0)
+      }
+      return a.dateKey < b.dateKey ? 1 : -1
+    })
+    return results
+  }, [filtering, category, normalizedQuery, state.days, today])
+
+  const displayed = filtering
+    ? searchResults
+    : sessions.map((session) => ({ session, dateKey: selectedDate }))
+  const clearFilters = () => {
+    setQuery('')
+    setCategory('all')
+  }
   const maxDate = today > MISSION.end ? MISSION.end : today
   const minDate = MISSION.start
   const canNext = selectedDate < maxDate
@@ -581,38 +633,76 @@ function HistorySection({ selectedDate, setSelectedDate }) {
         </div>
       ) : null}
 
-      <div className="p-5 pt-4">
-        <div className="mb-4 grid grid-cols-3 gap-2 rounded-xl border border-zinc-200 p-3 dark:border-ink-700">
-          <div>
-            <p className="text-[11px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-              Studied
-            </p>
-            <p className="tabular mt-0.5 text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-              {formatDuration(stats.studySec)}
-            </p>
-          </div>
-          <div>
-            <p className="text-[11px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-              Minimum
-            </p>
-            <p className="tabular mt-0.5 text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-              {stats.targetHours}h
-            </p>
-          </div>
-          <div>
-            <p className="text-[11px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-              Remaining
-            </p>
-            <p className="tabular mt-0.5 text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-              {formatDuration(stats.remainingSec)}
-            </p>
-          </div>
+      <div className="flex flex-wrap gap-2 px-5 pt-4">
+        <div className="relative min-w-44 flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500 dark:text-zinc-400" />
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search notes, date, or category"
+            className="pl-8"
+            aria-label="Search study entries"
+          />
         </div>
+        <Select
+          value={category}
+          onChange={(event) => setCategory(event.target.value)}
+          className="w-auto"
+          aria-label="Filter by category"
+        >
+          <option value="all">All categories</option>
+          {CATEGORIES.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.label}
+            </option>
+          ))}
+        </Select>
+      </div>
 
-        {sessions.length ? (
+      <div className="p-5 pt-4">
+        {filtering ? (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              {searchResults.length} matching {searchResults.length === 1 ? 'entry' : 'entries'}
+              {normalizedQuery ? ` for “${query.trim()}”` : ''}
+            </p>
+            <Button variant="secondary" size="sm" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          </div>
+        ) : (
+          <div className="mb-4 grid grid-cols-3 gap-2 rounded-xl border border-zinc-200 p-3 dark:border-ink-700">
+            <div>
+              <p className="text-[11px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                Studied
+              </p>
+              <p className="tabular mt-0.5 text-sm font-semibold text-zinc-800 dark:text-zinc-200">
+                {formatDuration(stats.studySec)}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                Minimum
+              </p>
+              <p className="tabular mt-0.5 text-sm font-semibold text-zinc-800 dark:text-zinc-200">
+                {stats.targetHours}h
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                Remaining
+              </p>
+              <p className="tabular mt-0.5 text-sm font-semibold text-zinc-800 dark:text-zinc-200">
+                {formatDuration(stats.remainingSec)}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {displayed.length ? (
           <ul className="divide-y divide-zinc-100 dark:divide-ink-800">
-            {sessions.map((session) => (
-              <li key={session.id} className="flex items-start gap-3 py-3">
+            {displayed.map(({ session, dateKey }) => (
+              <li key={`${dateKey}-${session.id}`} className="flex items-start gap-3 py-3">
                 <span
                   className="mt-1 h-2 w-2 shrink-0 rounded-full"
                   style={{ backgroundColor: categoryColor(session.category) }}
@@ -624,8 +714,12 @@ function HistorySection({ selectedDate, setSelectedDate }) {
                       {session.category}
                     </p>
                     <Badge tone="zinc">Manual</Badge>
+                    {filtering ? (
+                      <Badge tone="zinc">{formatShort(dateKey)}</Badge>
+                    ) : null}
                   </div>
                   <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                    {filtering ? `${formatLong(dateKey)} · ` : ''}
                     {formatDuration(session.durationSec)} · logged at{' '}
                     {formatTimeFromMs(session.createdAt)}
                   </p>
@@ -639,7 +733,7 @@ function HistorySection({ selectedDate, setSelectedDate }) {
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => setEditing(session)}
+                    onClick={() => setEditing({ session, dateKey })}
                     aria-label={`Edit ${session.category} entry`}
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -647,7 +741,7 @@ function HistorySection({ selectedDate, setSelectedDate }) {
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => setDeleting(session)}
+                    onClick={() => setDeleting({ session, dateKey })}
                     aria-label={`Delete ${session.category} entry`}
                     className="text-zinc-500 hover:text-red-500 dark:text-zinc-400 dark:hover:text-red-400"
                   >
@@ -657,6 +751,16 @@ function HistorySection({ selectedDate, setSelectedDate }) {
               </li>
             ))}
           </ul>
+        ) : filtering ? (
+          <EmptyState
+            icon={Search}
+            title="No matching study entries"
+            description="Try another date, category, or clear the filters."
+          >
+            <Button variant="secondary" size="sm" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          </EmptyState>
         ) : (
           <EmptyState
             icon={Clock3}
@@ -669,14 +773,14 @@ function HistorySection({ selectedDate, setSelectedDate }) {
       <EditSessionModal
         open={Boolean(editing)}
         onClose={() => setEditing(null)}
-        session={editing}
-        dateKey={selectedDate}
+        session={editing?.session ?? null}
+        dateKey={editing?.dateKey ?? selectedDate}
       />
       <DeleteSessionModal
         open={Boolean(deleting)}
         onClose={() => setDeleting(null)}
-        session={deleting}
-        dateKey={selectedDate}
+        session={deleting?.session ?? null}
+        dateKey={deleting?.dateKey ?? selectedDate}
       />
     </Card>
   )
@@ -740,9 +844,13 @@ function PeriodCards() {
 
 export function StudyTracker() {
   const { today, phase } = useApp()
-  const [selectedDate, setSelectedDate] = useState(() =>
-    phase === 'ended' ? MISSION.end : today,
-  )
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const fallback = phase === 'ended' ? MISSION.end : today
+    const rawQuery = window.location.hash.split('?')[1] || ''
+    const requested = new URLSearchParams(rawQuery).get('date')
+    if (requested && isMissionDay(requested)) return requested
+    return fallback
+  })
 
   useEffect(() => {
     const maxDate = today > MISSION.end ? MISSION.end : today

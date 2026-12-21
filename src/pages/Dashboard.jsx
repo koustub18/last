@@ -3,7 +3,10 @@ import {
   AlertTriangle,
   ArrowRight,
   CalendarCheck,
+  CalendarDays,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Circle,
   Code2,
   Flame,
@@ -22,16 +25,21 @@ import { useApp } from '../store/AppContext.jsx'
 import { ACHIEVEMENTS, ACHIEVEMENT_MAP } from '../lib/achievements.js'
 import { CATEGORIES, MISSION } from '../lib/constants.js'
 import {
+  addDays,
+  addMonths,
   diffDays,
   formatDuration,
   formatLong,
+  formatMonth,
   formatShort,
   formatWeekLabel,
   isWeekendKey,
+  monthGrid,
   todayKey,
 } from '../lib/dates.js'
 import { loadLastEntry, saveLastEntry } from '../lib/lastEntry.js'
-import { dailyTargetHours, missionDays } from '../lib/mission.js'
+import { consumeQuickLog } from '../lib/quickLog.js'
+import { dailyTargetHours, isMissionDay, missionDays } from '../lib/mission.js'
 import { computeDayStats, computeWeekReview } from '../lib/stats.js'
 import { cn } from '../lib/utils.js'
 import { AchievementIcon } from '../components/AchievementIcon.jsx'
@@ -193,6 +201,8 @@ function AchievementsPanel({ state, limit = 4 }) {
   )
 }
 
+const MILESTONES = [7, 14, 30, 60, 100]
+
 function chainTone(day) {
   if (day.isFuture) return 'border border-dashed border-zinc-300/80 bg-transparent dark:border-ink-700'
   if (day.frozen) return 'bg-violet-500/80'
@@ -204,6 +214,7 @@ function chainTone(day) {
 
 function chainTitle(day) {
   const bits = [`Day ${day.dayNumber}`, formatShort(day.key)]
+  if (MILESTONES.includes(day.dayNumber)) bits.push(`milestone day ${day.dayNumber}`)
   if (day.isFuture) bits.push('upcoming')
   else if (day.frozen) bits.push('grace day')
   else if (day.complete) bits.push('complete')
@@ -239,22 +250,67 @@ function MissionChain({ state, summary, today }) {
         }
       />
       <div className="flex flex-col gap-4 p-5 pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <div
-          className="grid grid-flow-col grid-rows-7 gap-1"
-          role="img"
-          aria-label={`Mission chain: ${complete} complete days, ${studyOnly} study-only days, ${grace} grace days.`}
-        >
-          {days.map((day) => (
-            <span
-              key={day.key}
-              title={chainTitle(day)}
-              className={cn(
-                'h-2.5 w-2.5 rounded-[3px] sm:h-3 sm:w-3',
-                chainTone(day),
-                day.isToday && 'ring-2 ring-emerald-400 ring-offset-1 ring-offset-white dark:ring-offset-ink-850',
-              )}
-            />
-          ))}
+        <div>
+          <div
+            className="grid grid-flow-col grid-rows-7 gap-1"
+            role="img"
+            aria-label={`Mission chain: ${complete} complete days, ${studyOnly} study-only days, ${grace} grace days.`}
+          >
+            {days.map((day) => {
+              const milestone = MILESTONES.includes(day.dayNumber)
+              return (
+                <span
+                  key={day.key}
+                  title={chainTitle(day)}
+                  className={cn(
+                    'relative block h-2.5 w-2.5 rounded-[3px] sm:h-3 sm:w-3',
+                    day.isToday &&
+                      'ring-2 ring-emerald-400 ring-offset-1 ring-offset-white dark:ring-offset-ink-850',
+                  )}
+                >
+                  <span className={cn('block h-full w-full rounded-[3px]', chainTone(day))} />
+                  {milestone ? (
+                    <span
+                      className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-amber-400 ring-1 ring-white dark:ring-ink-850"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </span>
+              )
+            })}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+            <span className="font-medium">Milestones:</span>
+            {MILESTONES.map((milestone) => {
+              const day = days.find((item) => item.dayNumber === milestone)
+              const reached = day && !day.isFuture
+              const done = day?.complete
+              return (
+                <span
+                  key={milestone}
+                  className={cn(
+                    'inline-flex items-center gap-1',
+                    done
+                      ? 'font-medium text-emerald-600 dark:text-emerald-400'
+                      : reached && 'text-amber-600 dark:text-amber-400',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'h-1.5 w-1.5 rounded-full',
+                      done
+                        ? 'bg-emerald-500'
+                        : reached
+                          ? 'bg-amber-400'
+                          : 'bg-zinc-300 dark:bg-ink-700',
+                    )}
+                    aria-hidden="true"
+                  />
+                  Day {milestone}
+                </span>
+              )
+            })}
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 sm:max-w-56">
           <span className="flex items-center gap-1.5">
@@ -275,6 +331,9 @@ function MissionChain({ state, summary, today }) {
           </span>
           <span className="flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-[3px] bg-zinc-200 dark:bg-ink-800" /> Missed
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Milestone
           </span>
         </div>
       </div>
@@ -679,9 +738,249 @@ function StreakRiskBanner({ summary, today, onLog }) {
   )
 }
 
+function calendarMonthFor(today) {
+  const first = MISSION.start.slice(0, 7)
+  const last = MISSION.end.slice(0, 7)
+  if (today < MISSION.start) return first
+  if (today > MISSION.end) return last
+  return today.slice(0, 7)
+}
+
+function calendarStatus(day) {
+  if (day.isFuture) return 'upcoming'
+  if (day.frozen) return 'grace day'
+  if (day.complete) return 'complete'
+  if (day.studySec > 0 || day.solvedCount > 0 || day.attemptedCount > 0) return 'partial'
+  if (day.isPast) return 'missed'
+  return 'in progress'
+}
+
+function calendarTone(day) {
+  if (day.isFuture) {
+    return 'border border-dashed border-zinc-300 bg-transparent text-zinc-400 dark:border-ink-700 dark:text-zinc-500'
+  }
+  if (day.frozen) {
+    return 'border border-violet-500/40 bg-violet-500/15 text-violet-700 dark:text-violet-300'
+  }
+  if (day.complete) {
+    return 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+  }
+  if (day.studySec > 0 || day.solvedCount > 0 || day.attemptedCount > 0) {
+    return 'border border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300'
+  }
+  if (day.isPast) {
+    return 'border border-zinc-200 bg-zinc-100 text-zinc-500 dark:border-ink-700 dark:bg-ink-800 dark:text-zinc-400'
+  }
+  return 'border border-zinc-300 bg-white text-zinc-600 dark:border-ink-700 dark:bg-ink-850 dark:text-zinc-300'
+}
+
+const CALENDAR_WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+function CalendarView() {
+  const { state, summary, today } = useApp()
+  const [month, setMonth] = useState(() => calendarMonthFor(today))
+
+  useEffect(() => {
+    setMonth(calendarMonthFor(today))
+  }, [today])
+
+  const firstMonth = MISSION.start.slice(0, 7)
+  const lastMonth = MISSION.end.slice(0, 7)
+  const cells = useMemo(() => monthGrid(month), [month])
+  const monthDays = cells
+    .filter((key) => key && isMissionDay(key))
+    .map((key) => summary.statsMap.get(key) ?? computeDayStats(state, key, today))
+  const completeInMonth = monthDays.filter((day) => day.complete).length
+
+  return (
+    <Card>
+      <CardHeader
+        title="Calendar"
+        subtitle="Tap a past or current date to open that day's study record."
+        icon={CalendarDays}
+        action={<Badge tone="zinc">{completeInMonth} complete this month</Badge>}
+      />
+      <div className="p-4 pt-4 sm:p-5">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <Button
+            variant="secondary"
+            size="icon"
+            onClick={() => setMonth((current) => addMonths(current, -1))}
+            disabled={month <= firstMonth}
+            aria-label="Previous month"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <span className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+            {formatMonth(month)}
+          </span>
+          <Button
+            variant="secondary"
+            size="icon"
+            onClick={() => setMonth((current) => addMonths(current, 1))}
+            disabled={month >= lastMonth}
+            aria-label="Next month"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+        <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+          {CALENDAR_WEEKDAYS.map((day) => (
+            <span key={day}>{day}</span>
+          ))}
+        </div>
+        <div className="mt-1 grid grid-cols-7 gap-1">
+          {cells.map((key, index) => {
+            if (!key) return <span key={`pad-${index}`} className="h-11" aria-hidden="true" />
+            if (!isMissionDay(key)) {
+              return (
+                <span
+                  key={key}
+                  className="flex h-11 items-center justify-center text-[11px] text-zinc-300 dark:text-ink-700"
+                  aria-hidden="true"
+                >
+                  {Number(key.slice(8))}
+                </span>
+              )
+            }
+            const day = summary.statsMap.get(key) ?? computeDayStats(state, key, today)
+            const label = `${formatLong(key)} · ${calendarStatus(day)}${
+              day.studySec ? ` · ${formatDuration(day.studySec)}` : ''
+            }`
+            const classes = cn(
+              'flex h-11 flex-col items-center justify-center rounded-lg text-[11px] transition-colors',
+              calendarTone(day),
+              day.isToday &&
+                'ring-2 ring-emerald-400 ring-offset-1 ring-offset-white dark:ring-offset-ink-850',
+            )
+            const content = (
+              <>
+                <span className="tabular leading-none">{Number(key.slice(8))}</span>
+                {day.frozen ? (
+                  <Snowflake className="mt-0.5 h-2.5 w-2.5" aria-hidden="true" />
+                ) : null}
+              </>
+            )
+            if (key <= today) {
+              return (
+                <a
+                  key={key}
+                  href={`#/study?date=${key}`}
+                  aria-label={label}
+                  title={label}
+                  className={cn(classes, 'hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-emerald-500/50')}
+                >
+                  {content}
+                </a>
+              )
+            }
+            return (
+              <span key={key} role="img" aria-label={label} title={label} className={classes}>
+                {content}
+              </span>
+            )
+          })}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[3px] border border-emerald-500/40 bg-emerald-500/30" />
+            Complete
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[3px] border border-amber-500/40 bg-amber-500/30" />
+            Partial
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[3px] border border-zinc-200 bg-zinc-200 dark:border-ink-700 dark:bg-ink-800" />
+            Missed
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[3px] border border-violet-500/40 bg-violet-500/30" />
+            Grace day
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-[3px] border border-dashed border-zinc-300 dark:border-ink-700" />
+            Upcoming
+          </span>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+function PlanCard() {
+  const { state, dispatch, notify, today, realToday } = useApp()
+  const beforeStart = realToday < MISSION.start
+  const afterEnd = realToday > MISSION.end
+  const targetKey = beforeStart ? MISSION.start : addDays(today, 1)
+  const canPlan = !afterEnd && targetKey <= MISSION.end
+  const saved = state.meta?.plans?.[targetKey] || ''
+  const [plan, setPlan] = useState(saved)
+
+  useEffect(() => {
+    setPlan(saved)
+  }, [saved, targetKey])
+
+  if (!canPlan) return null
+
+  const dirty = plan.trim() !== saved.trim()
+  const title = beforeStart
+    ? `Plan for Day 1 · ${formatShort(MISSION.start)}`
+    : `Tomorrow's plan · ${formatLong(targetKey)}`
+
+  const save = () => {
+    dispatch({ type: 'SET_DAY_PLAN', dateKey: targetKey, plan })
+    notify(
+      plan.trim() ? 'Plan saved' : 'Plan cleared',
+      plan.trim()
+        ? `It will show at the top on ${formatShort(targetKey)}.`
+        : formatShort(targetKey),
+      'success',
+    )
+  }
+
+  return (
+    <Card>
+      <CardHeader
+        title={title}
+        subtitle="One or two lines: topics or problems to start with. It appears at the top of the dashboard that morning."
+        icon={Target}
+        action={<Badge tone="zinc">Optional</Badge>}
+      />
+      <div className="p-5 pt-4">
+        <label htmlFor="tomorrow-plan" className="sr-only">
+          Plan for {beforeStart ? 'Day 1' : 'tomorrow'}
+        </label>
+        <Textarea
+          id="tomorrow-plan"
+          rows={2}
+          maxLength={300}
+          placeholder="e.g. Graphs BFS/DFS + 2 medium problems"
+          value={plan}
+          onChange={(event) => setPlan(event.target.value)}
+        />
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+            Stored locally. Nothing is scheduled or sent anywhere.
+          </p>
+          <Button variant="secondary" size="sm" onClick={save} disabled={!dirty}>
+            {plan.trim() ? 'Save plan' : 'Clear plan'}
+          </Button>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
 function ActiveView({ summary }) {
-  const { state, today, realToday } = useApp()
-  const [quickLogOpen, setQuickLogOpen] = useState(false)
+  const { state, today, realToday, dispatch, notify } = useApp()
+  const [quickLogOpen, setQuickLogOpen] = useState(() => consumeQuickLog())
+
+  useEffect(() => {
+    const openQuickLog = () => setQuickLogOpen(true)
+    window.addEventListener('dsa:quick-log', openQuickLog)
+    return () => window.removeEventListener('dsa:quick-log', openQuickLog)
+  }, [])
   const todayStats = summary.todayStats
   const targetHours = dailyTargetHours(today)
   const daysToStart = realToday < MISSION.start ? diffDays(realToday, MISSION.start) : 0
@@ -717,6 +1016,10 @@ function ActiveView({ summary }) {
     todayStats.studySec > 0 &&
     summary.bestPriorDaySeconds > 0 &&
     todayStats.studySec > summary.bestPriorDaySeconds
+  const todayPlan =
+    realToday >= MISSION.start && realToday <= MISSION.end
+      ? (state.meta?.plans?.[today] || '').trim()
+      : ''
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -743,6 +1046,32 @@ function ActiveView({ summary }) {
       />
 
       <StreakRiskBanner summary={summary} today={today} onLog={() => setQuickLogOpen(true)} />
+
+      {todayPlan ? (
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.07] px-4 py-3">
+          <div className="flex min-w-0 items-start gap-2.5">
+            <Target className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-400">
+                Today's plan
+              </p>
+              <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-zinc-700 dark:text-zinc-200">
+                {todayPlan}
+              </p>
+            </div>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              dispatch({ type: 'SET_DAY_PLAN', dateKey: today, plan: '' })
+              notify('Plan cleared', formatShort(today), 'success')
+            }}
+          >
+            Clear
+          </Button>
+        </div>
+      ) : null}
 
       {needsBackup ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] px-4 py-3">
@@ -981,6 +1310,8 @@ function ActiveView({ summary }) {
         </div>
       </Card>
 
+      <PlanCard />
+
       {hasActivity ? <MissionStats summary={summary} /> : null}
 
       {daysToStart === 0 ? (
@@ -988,6 +1319,8 @@ function ActiveView({ summary }) {
       ) : null}
 
       <MissionChain state={state} summary={summary} today={today} />
+
+      <CalendarView />
 
       <AchievementsPanel state={state} />
 
@@ -1070,6 +1403,7 @@ function EndedView({ summary, state }) {
           accent
         />
       </div>
+      <CalendarView />
       <AchievementsPanel state={state} limit={8} />
     </div>
   )

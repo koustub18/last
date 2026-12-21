@@ -2,7 +2,7 @@ import { ACHIEVEMENT_MAP } from './achievements.js'
 import { CATEGORY_IDS, DIFFICULTY_IDS, STORAGE_KEY } from './constants.js'
 import { isDateKey, isTimeKey } from './dates.js'
 import { isMissionDay } from './mission.js'
-import { emptyDay } from './stats.js'
+import { emptyDay, findDuplicateProblem } from './stats.js'
 import { uid } from './utils.js'
 
 export const APP_ID = 'dsa-mission-tracker'
@@ -34,6 +34,7 @@ export function defaultState() {
       createdAt: now,
       lastSavedAt: now,
       weeklyNotes: {},
+      plans: {},
     },
   }
 }
@@ -71,6 +72,7 @@ function normalizeProblem(raw, key) {
     starred: raw.starred === true,
     mistake: asString(raw.mistake, 500),
     dateSolved: isDateKey(raw.dateSolved) ? raw.dateSolved : key,
+    revisedOn: isDateKey(raw.revisedOn) ? raw.revisedOn : null,
     createdAt: Number.isFinite(Number(raw.createdAt)) ? Number(raw.createdAt) : Date.now(),
   }
 }
@@ -127,6 +129,7 @@ export function normalizeState(raw) {
       createdAt: asString(raw.meta?.createdAt, 40) || defaults.meta.createdAt,
       lastSavedAt: asString(raw.meta?.lastSavedAt, 40) || defaults.meta.lastSavedAt,
       weeklyNotes: {},
+      plans: {},
     },
   }
 
@@ -134,6 +137,13 @@ export function normalizeState(raw) {
     for (const [key, note] of Object.entries(raw.meta.weeklyNotes)) {
       if (!isDateKey(key) || typeof note !== 'string' || !note.trim()) continue
       state.meta.weeklyNotes[key] = note.slice(0, 500)
+    }
+  }
+
+  if (isObj(raw.meta?.plans)) {
+    for (const [key, plan] of Object.entries(raw.meta.plans)) {
+      if (!isDateKey(key) || typeof plan !== 'string' || !plan.trim()) continue
+      state.meta.plans[key] = plan.slice(0, 300)
     }
   }
 
@@ -151,6 +161,104 @@ export function normalizeState(raw) {
   }
 
   return state
+}
+
+/**
+ * Combines a backup with the current state: records are unioned and de-duplicated,
+ * current settings/theme stay local, and grace days remain one per calendar month.
+ */
+export function mergeStates(current, imported) {
+  const base = normalizeState(current)
+  const incoming = normalizeState(imported)
+
+  // Grace days: keep existing local frozen days first, then allow imported ones only for
+  // months that have no grace day yet.
+  const frozenKeys = new Set()
+  const usedMonths = new Set()
+  for (const source of [base.days, incoming.days]) {
+    for (const key of Object.keys(source).sort()) {
+      if (source[key].frozen !== true) continue
+      const month = key.slice(0, 7)
+      if (usedMonths.has(month)) continue
+      usedMonths.add(month)
+      frozenKeys.add(key)
+    }
+  }
+
+  const merged = {
+    version: DATA_VERSION,
+    settings: { ...base.settings },
+    days: {},
+    achievements: { ...base.achievements },
+    meta: {
+      createdAt:
+        [base.meta.createdAt, incoming.meta.createdAt].filter(Boolean).sort()[0] ||
+        base.meta.createdAt,
+      lastSavedAt: base.meta.lastSavedAt,
+      weeklyNotes: { ...incoming.meta.weeklyNotes, ...base.meta.weeklyNotes },
+      plans: { ...incoming.meta.plans, ...base.meta.plans },
+    },
+  }
+
+  for (const [id, date] of Object.entries(incoming.achievements)) {
+    if (!merged.achievements[id] || date < merged.achievements[id]) {
+      merged.achievements[id] = date
+    }
+  }
+
+  const keys = new Set([...Object.keys(base.days), ...Object.keys(incoming.days)])
+  for (const key of [...keys].sort()) {
+    const a = base.days[key]
+    const b = incoming.days[key]
+    if (!a && !b) continue
+    if (!a) {
+      merged.days[key] = { ...b, frozen: frozenKeys.has(key) }
+      continue
+    }
+    if (!b) {
+      merged.days[key] = { ...a, frozen: frozenKeys.has(key) }
+      continue
+    }
+
+    const sessions = [...a.sessions]
+    const sessionIds = new Set(sessions.map((s) => s.id))
+    for (const session of b.sessions) {
+      if (sessionIds.has(session.id)) continue
+      sessions.push(session)
+      sessionIds.add(session.id)
+    }
+    sessions.sort((x, y) => (x.createdAt ?? 0) - (y.createdAt ?? 0))
+
+    const leetcode = [...a.leetcode]
+    const problemIndex = new Map(leetcode.map((p, index) => [p.id, index]))
+    for (const problem of b.leetcode) {
+      if (problemIndex.has(problem.id)) {
+        const index = problemIndex.get(problem.id)
+        const existing = leetcode[index]
+        const revisedOn =
+          existing.revisedOn && problem.revisedOn
+            ? existing.revisedOn > problem.revisedOn
+              ? existing.revisedOn
+              : problem.revisedOn
+            : existing.revisedOn || problem.revisedOn
+        leetcode[index] = { ...problem, ...existing, revisedOn }
+        continue
+      }
+      if (findDuplicateProblem({ leetcode }, problem)) continue
+      problemIndex.set(problem.id, leetcode.length)
+      leetcode.push(problem)
+    }
+
+    merged.days[key] = {
+      date: key,
+      sessions,
+      leetcode,
+      note: a.note || b.note,
+      frozen: frozenKeys.has(key),
+    }
+  }
+
+  return normalizeState(merged)
 }
 
 export function loadState() {
