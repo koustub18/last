@@ -39,22 +39,24 @@ that calendar month (e.g. January 2027 = 21 weekdays × 8h + 10 weekend days × 
 
 ## Pages
 
-- **Dashboard** — day number, streak strip, completion-seal moment, grace day, check-in,
-  pace, today's plan / plan for tomorrow, the 161-day chain with day 7/14/30/60/100
-  milestone marks, monthly calendar (tap a date to open its study record), weekly review with
-  reflection, weekly consistency, milestones, pre-mission countdown, backup reminder, and a
-  copyable summary.
+- **Dashboard** — today's loop first: day number, streak-risk banner, completion-seal
+  moment, grace day, check-in, pace, and today's plan / plan for tomorrow. A compact metric
+  strip holds streaks, weekly consistency, grace day, days done/left, and study totals.
+  Below it are collapsible weekly review (open by default on Sundays, with reflection),
+  **Calendar / 161-day chain tabs** (the chain keeps day 7/14/30/60/100 milestone marks;
+  tapping a calendar date opens that study record), collapsible milestones, pre-mission
+  countdown, backup reminder, and a copyable summary.
 - **Study Tracker** — manual study entries with hours, minutes, category, and what you
-  studied; edit/delete entries, per-date record history, search and category filter across
-  all old entries, weekly and monthly totals.
-- **LeetCode Tracker** — today's solved/attempted status, link to LeetCode, add problem form
-  with duplicate protection (same problem or URL on the same day is blocked), a star mark
-  for tricky problems to do again, a mistake/notes box shown on revision, difficulty and
-  topic, searchable/filterable history (search includes mistake notes), easy/medium/hard
-  counts.
+  studied via the **Add study time** button/modal; edit/delete entries, per-date record
+  history, search and category filter across all old entries, weekly and monthly totals.
+- **LeetCode Tracker** — today's solved/attempted status, link to LeetCode, **Add problem**
+  button/modal with duplicate protection (same problem or URL on the same day is blocked), a
+  star mark for tricky problems to do again, a mistake/notes box shown on revision,
+  difficulty and topic, searchable/filterable history (search includes mistake notes),
+  easy/medium/hard counts.
 - **Revision** — queue of starred problems and mistake notes, oldest revision first, with
-  "Mark revised today" / undo; topic strength list sorted weakest first (solved, attempted,
-  mistake notes, last practiced).
+  "Mark revised today" / undo; collapsible topic strength list sorted weakest first (solved,
+  attempted, mistake notes, last practiced).
 - **Analytics** — daily study bars vs target, cumulative planned vs actual, weekly study,
   weekly solved problems stacked by difficulty, category distribution, streaks, monthly
   record. Charts render only from recorded data.
@@ -148,8 +150,9 @@ Run `npm run dev`, open the app, and verify:
 - [ ] Before the real start, the Dashboard shows a countdown to 1 Jan 2027 and a preview of
       Day 1.
 - [ ] No study timer exists; time is added only through the manual form.
-- [ ] Add study time manually (hours/minutes/category/what you studied) → entry appears in
-      history labeled `Manual` and a toast confirms the duration.
+- [ ] Study Tracker: open **Add study time**, enter hours/minutes/category/what you studied
+      → the dialog closes, the entry appears in history labeled `Manual`, and a toast
+      confirms the duration.
 - [ ] Study Tracker shows **This week · 1 Jan – 7 Jan · / 60h** and **This month · January
       2027 · / 268h** on Day 1 (not a Mon–Sun week or an 8h target).
 - [ ] Manual entries can be edited and deleted.
@@ -169,13 +172,16 @@ Run `npm run dev`, open the app, and verify:
       partial study keeps the day incomplete.
 - [ ] Reload the page → all data persists.
 - [ ] Analytics shows charts populated from real data only; dark/light toggle restyles them.
-- [ ] Dashboard calendar: click a past/current date → Study Tracker opens on that date; month
-      arrows stay inside Jan–Jun 2027.
+- [ ] Dashboard calendar tab: click a past/current date → Study Tracker opens on that date;
+      month arrows stay inside Jan–Jun 2027.
+- [ ] Dashboard **161-day chain** tab shows 5 milestone marks (days 7, 14, 30, 60, 100).
+- [ ] Weekly review is collapsed by default on non-Sundays and opens on click; it is open by
+      default on a Sunday. Milestones is collapsed and opens on click.
 - [ ] Save a plan for tomorrow, reload → it persists; when today has a saved plan it appears
       at the top with **Clear**.
-- [ ] The 161-day chain shows 5 milestone marks (days 7, 14, 30, 60, 100).
 - [ ] Revision page lists starred/note problems, filters work, **Mark revised today** persists
-      across reload and does not change completed days; Topic strength is weakest first.
+      across reload and does not change completed days; Topic strength starts collapsed and
+      opens to show weakest first.
 - [ ] Study Tracker search finds entries by note, category label, or date; clearing filters
       returns to the daily record. Editing/deleting a search result affects its real date.
 - [ ] Keyboard: `L` opens quick log, `C` opens LeetCode, `?` opens shortcuts, `Esc` closes.

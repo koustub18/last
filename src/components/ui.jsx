@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef } from 'react'
-import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { AlertTriangle, CheckCircle2, ChevronDown, Info, X, XCircle } from 'lucide-react'
 import { cn } from '../lib/utils.js'
 
 export function Card({ className, children, ...props }) {
@@ -30,6 +30,113 @@ export function CardHeader({ title, subtitle, action, className, icon: Icon }) {
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </div>
+  )
+}
+
+export function CollapsibleCard({
+  title,
+  subtitle,
+  icon: Icon,
+  action,
+  defaultOpen = false,
+  className,
+  children,
+}) {
+  const [open, setOpen] = useState(defaultOpen)
+
+  useEffect(() => {
+    if (defaultOpen) setOpen(true)
+  }, [defaultOpen])
+
+  return (
+    <Card className={className}>
+      <div className="px-4 pt-2 sm:px-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+              <button
+                type="button"
+                onClick={() => setOpen((current) => !current)}
+                aria-expanded={open}
+                className="flex min-h-11 w-full items-center gap-2 rounded-lg text-left hover:text-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 dark:hover:text-emerald-400"
+              >
+                {Icon ? (
+                  <Icon className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
+                ) : null}
+                <span className="min-w-0 flex-1">{title}</span>
+                <ChevronDown
+                  className={cn(
+                    'h-4 w-4 shrink-0 text-zinc-500 transition-transform',
+                    open && 'rotate-180',
+                  )}
+                  aria-hidden="true"
+                />
+              </button>
+            </h2>
+            {subtitle ? (
+              <p className="-mt-1 pb-2 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+                {subtitle}
+              </p>
+            ) : null}
+          </div>
+          {action ? (
+            <div className="flex min-h-11 shrink-0 items-center">{action}</div>
+          ) : null}
+        </div>
+      </div>
+      {open ? <div>{children}</div> : null}
+    </Card>
+  )
+}
+
+export function MetricStrip({ items, columns = 4, className }) {
+  return (
+    <dl
+      className={cn(
+        'grid gap-px overflow-hidden rounded-2xl border border-zinc-200/80 bg-zinc-200/70 shadow-soft dark:border-ink-700/80 dark:bg-ink-800',
+        columns === 3 ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4',
+        className,
+      )}
+    >
+      {items.map((item) => {
+        const Icon = item.icon
+        return (
+          <div key={item.label} className="min-w-0 bg-white p-3.5 dark:bg-ink-850">
+            <div className="flex items-start justify-between gap-2">
+              <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
+                {item.label}
+              </dt>
+              {Icon ? (
+                <Icon
+                  className={cn(
+                    'h-3.5 w-3.5 shrink-0',
+                    item.accent ? 'text-emerald-500' : 'text-zinc-400 dark:text-zinc-500',
+                  )}
+                  aria-hidden="true"
+                />
+              ) : null}
+            </div>
+            <dd
+              className={cn(
+                'tabular mt-1.5 text-lg font-semibold leading-tight tracking-tight',
+                item.tone === 'amber'
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : item.tone === 'violet'
+                    ? 'text-violet-600 dark:text-violet-400'
+                    : 'text-zinc-900 dark:text-zinc-50',
+              )}
+            >
+              {item.value}
+            </dd>
+            {item.sub ? (
+              <p className="mt-0.5 text-[11px] leading-snug text-zinc-500 dark:text-zinc-400">
+                {item.sub}
+              </p>
+            ) : null}
+          </div>
+        )
+      })}
+    </dl>
   )
 }
 

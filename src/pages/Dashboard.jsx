@@ -50,66 +50,16 @@ import {
   ButtonLink,
   Card,
   CardHeader,
+  CollapsibleCard,
   Field,
   Input,
+  MetricStrip,
   Modal,
   PageHeading,
   ProgressBar,
   Select,
   Textarea,
 } from '../components/ui.jsx'
-
-function StatCard({ label, value, sub, icon: Icon, accent = false }) {
-  return (
-    <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-soft dark:border-ink-700/80 dark:bg-ink-850">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
-          {label}
-        </span>
-        {Icon ? (
-          <Icon
-            className={cn('h-3.5 w-3.5', accent ? 'text-emerald-500' : 'text-zinc-500 dark:text-zinc-400')}
-            aria-hidden="true"
-          />
-        ) : null}
-      </div>
-      <p className="tabular mt-2 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-        {value}
-      </p>
-      {sub ? <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">{sub}</p> : null}
-    </div>
-  )
-}
-
-function StreakCard({ label, data, icon: Icon, accent = 'emerald' }) {
-  const color =
-    accent === 'amber'
-      ? 'text-amber-500 bg-amber-500/10 border-amber-500/20'
-      : accent === 'blue'
-        ? 'text-sky-500 bg-sky-500/10 border-sky-500/20'
-        : 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20'
-  return (
-    <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-soft dark:border-ink-700/80 dark:bg-ink-850">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">{label}</span>
-        <span className={cn('grid h-7 w-7 place-items-center rounded-lg border', color)}>
-          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-        </span>
-      </div>
-      <div className="mt-2 flex items-baseline gap-1.5">
-        <span className="tabular text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-          {data.current}
-        </span>
-        <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
-          day{data.current === 1 ? '' : 's'}
-        </span>
-      </div>
-      <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-        Longest {data.longest} · {data.anchorMet ? 'today counted' : 'today pending'}
-      </p>
-    </div>
-  )
-}
 
 function TaskRow({ met, icon: Icon, title, detail, href, action, badge }) {
   return (
@@ -154,17 +104,16 @@ function AchievementsPanel({ state, limit = 4 }) {
     .filter((a) => a.id)
 
   return (
-    <Card>
-      <CardHeader
-        title="Milestones"
-        subtitle="Unlocked by real recorded work only."
-        action={
-          <Badge tone={unlocked.length ? 'green' : 'zinc'}>
-            {Object.keys(state.achievements).length} / {ACHIEVEMENTS.length}
-          </Badge>
-        }
-        icon={Trophy}
-      />
+    <CollapsibleCard
+      title="Milestones"
+      subtitle="Unlocked by real recorded work only."
+      icon={Trophy}
+      action={
+        <Badge tone={unlocked.length ? 'green' : 'zinc'}>
+          {Object.keys(state.achievements).length} / {ACHIEVEMENTS.length}
+        </Badge>
+      }
+    >
       <div className="p-5 pt-4">
         {unlocked.length ? (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -197,7 +146,7 @@ function AchievementsPanel({ state, limit = 4 }) {
           </div>
         )}
       </div>
-    </Card>
+    </CollapsibleCard>
   )
 }
 
@@ -225,7 +174,7 @@ function chainTitle(day) {
   return bits.join(' · ')
 }
 
-function MissionChain({ state, summary, today }) {
+function ChainPanel({ state, summary, today }) {
   const days = useMemo(
     () =>
       missionDays().map(
@@ -238,106 +187,94 @@ function MissionChain({ state, summary, today }) {
   const grace = days.filter((day) => day.frozen).length
 
   return (
-    <Card>
-      <CardHeader
-        title="The 161-day chain"
-        subtitle="One square per day. Hover a square to see the record."
-        icon={CalendarCheck}
-        action={
-          <Badge tone={complete ? 'green' : 'zinc'}>
-            {complete} / {MISSION.totalDays} complete
-          </Badge>
-        }
-      />
-      <div className="flex flex-col gap-4 p-5 pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div
-            className="grid grid-flow-col grid-rows-7 gap-1"
-            role="img"
-            aria-label={`Mission chain: ${complete} complete days, ${studyOnly} study-only days, ${grace} grace days.`}
-          >
-            {days.map((day) => {
-              const milestone = MILESTONES.includes(day.dayNumber)
-              return (
-                <span
-                  key={day.key}
-                  title={chainTitle(day)}
-                  className={cn(
-                    'relative block h-2.5 w-2.5 rounded-[3px] sm:h-3 sm:w-3',
-                    day.isToday &&
-                      'ring-2 ring-emerald-400 ring-offset-1 ring-offset-white dark:ring-offset-ink-850',
-                  )}
-                >
-                  <span className={cn('block h-full w-full rounded-[3px]', chainTone(day))} />
-                  {milestone ? (
-                    <span
-                      className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-amber-400 ring-1 ring-white dark:ring-ink-850"
-                      aria-hidden="true"
-                    />
-                  ) : null}
-                </span>
-              )
-            })}
-          </div>
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-            <span className="font-medium">Milestones:</span>
-            {MILESTONES.map((milestone) => {
-              const day = days.find((item) => item.dayNumber === milestone)
-              const reached = day && !day.isFuture
-              const done = day?.complete
-              return (
-                <span
-                  key={milestone}
-                  className={cn(
-                    'inline-flex items-center gap-1',
-                    done
-                      ? 'font-medium text-emerald-600 dark:text-emerald-400'
-                      : reached && 'text-amber-600 dark:text-amber-400',
-                  )}
-                >
+    <div className="flex flex-col gap-4 p-4 pt-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <div>
+        <div
+          className="grid grid-flow-col grid-rows-7 gap-1"
+          role="img"
+          aria-label={`Mission chain: ${complete} complete days, ${studyOnly} study-only days, ${grace} grace days.`}
+        >
+          {days.map((day) => {
+            const milestone = MILESTONES.includes(day.dayNumber)
+            return (
+              <span
+                key={day.key}
+                title={chainTitle(day)}
+                className={cn(
+                  'relative block h-2.5 w-2.5 rounded-[3px] sm:h-3 sm:w-3',
+                  day.isToday &&
+                    'ring-2 ring-emerald-400 ring-offset-1 ring-offset-white dark:ring-offset-ink-850',
+                )}
+              >
+                <span className={cn('block h-full w-full rounded-[3px]', chainTone(day))} />
+                {milestone ? (
                   <span
-                    className={cn(
-                      'h-1.5 w-1.5 rounded-full',
-                      done
-                        ? 'bg-emerald-500'
-                        : reached
-                          ? 'bg-amber-400'
-                          : 'bg-zinc-300 dark:bg-ink-700',
-                    )}
+                    className="absolute -right-0.5 -top-0.5 h-1.5 w-1.5 rounded-full bg-amber-400 ring-1 ring-white dark:ring-ink-850"
                     aria-hidden="true"
                   />
-                  Day {milestone}
-                </span>
-              )
-            })}
-          </div>
+                ) : null}
+              </span>
+            )
+          })}
         </div>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 sm:max-w-56">
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[3px] bg-emerald-500" /> Complete
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[3px] bg-amber-400" /> Study only
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[3px] bg-sky-500/55" /> Activity
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[3px] bg-violet-500/80" /> Grace day
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[3px] border border-dashed border-zinc-300 dark:border-ink-700" />{' '}
-            Upcoming
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[3px] bg-zinc-200 dark:bg-ink-800" /> Missed
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Milestone
-          </span>
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+          <span className="font-medium">Milestones:</span>
+          {MILESTONES.map((milestone) => {
+            const day = days.find((item) => item.dayNumber === milestone)
+            const reached = day && !day.isFuture
+            const done = day?.complete
+            return (
+              <span
+                key={milestone}
+                className={cn(
+                  'inline-flex items-center gap-1',
+                  done
+                    ? 'font-medium text-emerald-600 dark:text-emerald-400'
+                    : reached && 'text-amber-600 dark:text-amber-400',
+                )}
+              >
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 rounded-full',
+                    done
+                      ? 'bg-emerald-500'
+                      : reached
+                        ? 'bg-amber-400'
+                        : 'bg-zinc-300 dark:bg-ink-700',
+                  )}
+                  aria-hidden="true"
+                />
+                Day {milestone}
+              </span>
+            )
+          })}
         </div>
       </div>
-    </Card>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 sm:max-w-56">
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[3px] bg-emerald-500" /> Complete
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[3px] bg-amber-400" /> Study only
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[3px] bg-sky-500/55" /> Activity
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[3px] bg-violet-500/80" /> Grace day
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[3px] border border-dashed border-zinc-300 dark:border-ink-700" />{' '}
+          Upcoming
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[3px] bg-zinc-200 dark:bg-ink-800" /> Missed
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Milestone
+        </span>
+      </div>
+    </div>
   )
 }
 
@@ -389,17 +326,18 @@ function WeeklyReviewCard({ today, review }) {
   }
 
   return (
-    <Card className={cn(review.isSunday && 'border-emerald-500/30')}>
-      <CardHeader
-        title="Weekly review"
-        subtitle={`${formatWeekLabel(review.start)} · Week ${weekNumber} of 23`}
-        icon={CalendarCheck}
-        action={
-          <Badge tone={review.isSunday ? 'green' : 'zinc'}>
-            {review.isSunday ? 'Sunday review' : `${review.elapsed} / 7 days`}
-          </Badge>
-        }
-      />
+    <CollapsibleCard
+      className={cn(review.isSunday && 'border-emerald-500/30')}
+      title="Weekly review"
+      subtitle={`${formatWeekLabel(review.start)} · Week ${weekNumber} of 23`}
+      icon={CalendarCheck}
+      defaultOpen={review.isSunday}
+      action={
+        <Badge tone={review.isSunday ? 'green' : 'zinc'}>
+          {review.isSunday ? 'Sunday review' : `${review.elapsed} / 7 days`}
+        </Badge>
+      }
+    >
       <div className="space-y-4 p-5 pt-4">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-xl border border-zinc-200 p-3 dark:border-ink-700">
@@ -485,40 +423,7 @@ function WeeklyReviewCard({ today, review }) {
           </div>
         </div>
       </div>
-    </Card>
-  )
-}
-
-function MissionStats({ summary }) {
-  return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      <StatCard
-        label="Days completed"
-        value={summary.daysCompleted}
-        sub={`of ${summary.elapsedDays} elapsed`}
-        icon={CalendarCheck}
-        accent
-      />
-      <StatCard
-        label="Days remaining"
-        value={summary.daysRemaining}
-        sub={`until ${formatShort(MISSION.end)}`}
-        icon={Target}
-      />
-      <StatCard
-        label="Actual study"
-        value={formatDuration(summary.actualSeconds)}
-        sub={`${summary.overallPercent.toFixed(1)}% of ${MISSION.plannedHours.toLocaleString('en-IN')}h plan`}
-        icon={Timer}
-      />
-      <StatCard
-        label="Overall completion"
-        value={`${summary.overallPercent.toFixed(1)}%`}
-        sub="actual ÷ 1,380 planned hours"
-        icon={TrendingUp}
-        accent
-      />
-    </div>
+    </CollapsibleCard>
   )
 }
 
@@ -776,31 +681,15 @@ function calendarTone(day) {
 
 const CALENDAR_WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-function CalendarView() {
+function CalendarPanel({ month, setMonth }) {
   const { state, summary, today } = useApp()
-  const [month, setMonth] = useState(() => calendarMonthFor(today))
-
-  useEffect(() => {
-    setMonth(calendarMonthFor(today))
-  }, [today])
 
   const firstMonth = MISSION.start.slice(0, 7)
   const lastMonth = MISSION.end.slice(0, 7)
   const cells = useMemo(() => monthGrid(month), [month])
-  const monthDays = cells
-    .filter((key) => key && isMissionDay(key))
-    .map((key) => summary.statsMap.get(key) ?? computeDayStats(state, key, today))
-  const completeInMonth = monthDays.filter((day) => day.complete).length
 
   return (
-    <Card>
-      <CardHeader
-        title="Calendar"
-        subtitle="Tap a past or current date to open that day's study record."
-        icon={CalendarDays}
-        action={<Badge tone="zinc">{completeInMonth} complete this month</Badge>}
-      />
-      <div className="p-4 pt-4 sm:p-5">
+    <div className="p-4 pt-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <Button
             variant="secondary"
@@ -903,6 +792,90 @@ function CalendarView() {
             Upcoming
           </span>
         </div>
+      </div>
+  )
+}
+
+function ProgressPanel() {
+  const { state, summary, today } = useApp()
+  const [tab, setTab] = useState('calendar')
+  const [month, setMonth] = useState(() => calendarMonthFor(today))
+
+  useEffect(() => {
+    setMonth(calendarMonthFor(today))
+  }, [today])
+
+  const completeInMonth = useMemo(() => {
+    if (tab !== 'calendar') return 0
+    return monthGrid(month)
+      .filter((key) => key && isMissionDay(key))
+      .map((key) => summary.statsMap.get(key) ?? computeDayStats(state, key, today))
+      .filter((day) => day.complete).length
+  }, [state, summary.statsMap, today, month, tab])
+
+  const badge =
+    tab === 'calendar'
+      ? `${completeInMonth} complete this month`
+      : `${summary.daysCompleted} / ${MISSION.totalDays} complete`
+
+  const tabs = [
+    { id: 'calendar', label: 'Calendar', icon: CalendarDays },
+    { id: 'chain', label: '161-day chain', icon: CalendarCheck },
+  ]
+  const ActiveIcon = tab === 'calendar' ? CalendarDays : CalendarCheck
+
+  return (
+    <Card>
+      <div className="flex flex-col gap-3 px-5 pt-5 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 items-start gap-2">
+          <ActiveIcon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+              {tab === 'calendar' ? 'Calendar' : 'The 161-day chain'}
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+              {tab === 'calendar'
+                ? "Tap a past or current date to open that day's study record."
+                : 'One square per day. Hover a square to see the record.'}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone="zinc">{badge}</Badge>
+          <div
+            role="tablist"
+            aria-label="Mission progress"
+            className="inline-flex rounded-xl border border-zinc-200 bg-zinc-50 p-1 dark:border-ink-700 dark:bg-ink-900"
+          >
+            {tabs.map((item) => {
+              const selected = tab === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setTab(item.id)}
+                  className={cn(
+                    'min-h-11 rounded-lg px-3 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500/40',
+                    selected
+                      ? 'bg-white text-zinc-900 shadow-sm dark:bg-ink-750 dark:text-zinc-50'
+                      : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200',
+                  )}
+                >
+                  {item.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+      <div role="tabpanel">
+        {tab === 'calendar' ? (
+          <CalendarPanel month={month} setMonth={setMonth} />
+        ) : (
+          <ChainPanel state={state} summary={summary} today={today} />
+        )}
       </div>
     </Card>
   )
@@ -1093,51 +1066,69 @@ function ActiveView({ summary }) {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <StreakCard label="Study streak" data={summary.streaks.study} icon={Flame} />
-        <StreakCard
-          label="LeetCode streak"
-          data={summary.streaks.leetcode}
-          icon={Code2}
-          accent="blue"
-        />
-        <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-soft dark:border-ink-700/80 dark:bg-ink-850">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
-              Weekly consistency
-            </span>
-            <span className="grid h-7 w-7 place-items-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
-              <CalendarCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            </span>
-          </div>
-          <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="tabular text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-              {summary.weekly.percent}%
-            </span>
-          </div>
-          <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-            {summary.weekly.complete} of {summary.weekly.elapsed} full days this week
-          </p>
-        </div>
-        <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-soft dark:border-ink-700/80 dark:bg-ink-850">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
-              Grace day
-            </span>
-            <span className="grid h-7 w-7 place-items-center rounded-lg border border-violet-500/20 bg-violet-500/10 text-violet-500">
-              <Snowflake className="h-3.5 w-3.5" aria-hidden="true" />
-            </span>
-          </div>
-          <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-              {graceUsedToday ? 'Active' : graceUsedThisMonth ? 'Used' : 'Ready'}
-            </span>
-          </div>
-          <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-            One per month · protects your streak
-          </p>
-        </div>
-      </div>
+      <MetricStrip
+        items={[
+          {
+            label: 'Study streak',
+            value: `${summary.streaks.study.current} day${summary.streaks.study.current === 1 ? '' : 's'}`,
+            sub: `Longest ${summary.streaks.study.longest} · ${
+              summary.streaks.study.anchorMet ? 'today counted' : 'today pending'
+            }`,
+            icon: Flame,
+          },
+          {
+            label: 'LeetCode streak',
+            value: `${summary.streaks.leetcode.current} day${summary.streaks.leetcode.current === 1 ? '' : 's'}`,
+            sub: `Longest ${summary.streaks.leetcode.longest} · ${
+              summary.streaks.leetcode.anchorMet ? 'today counted' : 'today pending'
+            }`,
+            icon: Code2,
+          },
+          {
+            label: 'Weekly consistency',
+            value: `${summary.weekly.percent}%`,
+            sub: `${summary.weekly.complete} of ${summary.weekly.elapsed} full days this week`,
+            icon: CalendarCheck,
+          },
+          {
+            label: 'Grace day',
+            value: graceUsedToday ? 'Active' : graceUsedThisMonth ? 'Used' : 'Ready',
+            sub: 'One per month · protects your streak',
+            icon: Snowflake,
+            tone: graceUsedToday || graceUsedThisMonth ? 'violet' : undefined,
+          },
+          ...(hasActivity
+            ? [
+                {
+                  label: 'Days completed',
+                  value: summary.daysCompleted,
+                  sub: `of ${summary.elapsedDays} elapsed`,
+                  icon: CalendarCheck,
+                  accent: true,
+                },
+                {
+                  label: 'Days remaining',
+                  value: summary.daysRemaining,
+                  sub: `until ${formatShort(MISSION.end)}`,
+                  icon: Target,
+                },
+                {
+                  label: 'Actual study',
+                  value: formatDuration(summary.actualSeconds),
+                  sub: `${summary.overallPercent.toFixed(1)}% of ${MISSION.plannedHours.toLocaleString('en-IN')}h plan`,
+                  icon: Timer,
+                },
+                {
+                  label: 'Overall completion',
+                  value: `${summary.overallPercent.toFixed(1)}%`,
+                  sub: 'actual ÷ 1,380 planned hours',
+                  icon: TrendingUp,
+                  accent: true,
+                },
+              ]
+            : []),
+        ]}
+      />
 
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Card className="relative overflow-hidden p-5 sm:p-6">
@@ -1312,15 +1303,11 @@ function ActiveView({ summary }) {
 
       <PlanCard />
 
-      {hasActivity ? <MissionStats summary={summary} /> : null}
-
       {daysToStart === 0 ? (
         <WeeklyReviewCard today={today} review={review} />
       ) : null}
 
-      <MissionChain state={state} summary={summary} today={today} />
-
-      <CalendarView />
+      <ProgressPanel />
 
       <AchievementsPanel state={state} />
 
@@ -1391,19 +1378,62 @@ function EndedView({ summary, state }) {
           </div>
         </div>
       </Card>
-      <MissionStats summary={summary} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <StreakCard label="Study streak" data={summary.streaks.study} icon={Flame} />
-        <StreakCard label="LeetCode streak" data={summary.streaks.leetcode} icon={Code2} accent="blue" />
-        <StatCard
-          label="Problems solved"
-          value={summary.solvedTotal}
-          sub={`${summary.difficulty.Easy}E · ${summary.difficulty.Medium}M · ${summary.difficulty.Hard}H`}
-          icon={Trophy}
-          accent
-        />
-      </div>
-      <CalendarView />
+      <MetricStrip
+        items={[
+          {
+            label: 'Days completed',
+            value: summary.daysCompleted,
+            sub: `of ${summary.elapsedDays} elapsed`,
+            icon: CalendarCheck,
+            accent: true,
+          },
+          {
+            label: 'Days remaining',
+            value: summary.daysRemaining,
+            sub: `until ${formatShort(MISSION.end)}`,
+            icon: Target,
+          },
+          {
+            label: 'Actual study',
+            value: formatDuration(summary.actualSeconds),
+            sub: `${summary.overallPercent.toFixed(1)}% of ${MISSION.plannedHours.toLocaleString('en-IN')}h plan`,
+            icon: Timer,
+          },
+          {
+            label: 'Overall completion',
+            value: `${summary.overallPercent.toFixed(1)}%`,
+            sub: 'actual ÷ 1,380 planned hours',
+            icon: TrendingUp,
+            accent: true,
+          },
+          {
+            label: 'Study streak',
+            value: `${summary.streaks.study.current} day${summary.streaks.study.current === 1 ? '' : 's'}`,
+            sub: `Longest ${summary.streaks.study.longest}`,
+            icon: Flame,
+          },
+          {
+            label: 'LeetCode streak',
+            value: `${summary.streaks.leetcode.current} day${summary.streaks.leetcode.current === 1 ? '' : 's'}`,
+            sub: `Longest ${summary.streaks.leetcode.longest}`,
+            icon: Code2,
+          },
+          {
+            label: 'Problems solved',
+            value: summary.solvedTotal,
+            sub: `${summary.difficulty.Easy}E · ${summary.difficulty.Medium}M · ${summary.difficulty.Hard}H`,
+            icon: Trophy,
+            accent: true,
+          },
+          {
+            label: 'Grace days used',
+            value: summary.stats.filter((day) => day.frozen).length,
+            sub: 'One per calendar month max',
+            icon: Snowflake,
+          },
+        ]}
+      />
+      <ProgressPanel />
       <AchievementsPanel state={state} limit={8} />
     </div>
   )

@@ -21,7 +21,9 @@ import {
   ButtonLink,
   Card,
   CardHeader,
+  CollapsibleCard,
   EmptyState,
+  MetricStrip,
   PageHeading,
 } from '../components/ui.jsx'
 
@@ -161,25 +163,17 @@ export function RevisionQueue() {
         }
       />
 
-      <div className="grid grid-cols-3 gap-3">
-        {[
-          ['Starred', queue.starred, 'text-amber-500'],
-          ['With notes', queue.withNotes, 'text-sky-500'],
-          ['Not revised', queue.items.filter((item) => !item.problem.revisedOn).length, 'text-emerald-500'],
-        ].map(([label, value, color]) => (
-          <div
-            key={label}
-            className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-soft dark:border-ink-700/80 dark:bg-ink-850"
-          >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
-              {label}
-            </p>
-            <p className={cn('tabular mt-1 text-xl font-semibold tracking-tight', color)}>
-              {value}
-            </p>
-          </div>
-        ))}
-      </div>
+      <MetricStrip
+        columns={3}
+        items={[
+          { label: 'Starred', value: queue.starred, tone: 'amber' },
+          { label: 'With notes', value: queue.withNotes },
+          {
+            label: 'Not revised',
+            value: queue.items.filter((item) => !item.problem.revisedOn).length,
+          },
+        ]}
+      />
 
       <Card>
         <CardHeader
@@ -237,13 +231,12 @@ export function RevisionQueue() {
         </div>
       </Card>
 
-      <Card>
-        <CardHeader
-          title="Topic strength"
-          subtitle="Sorted weakest first, using real solved, attempted, and mistake-note records."
-          icon={Target}
-          action={<Badge tone="zinc">{mastery.length} topics</Badge>}
-        />
+      <CollapsibleCard
+        title="Topic strength"
+        subtitle="Sorted weakest first, using real solved, attempted, and mistake-note records."
+        icon={Target}
+        action={<Badge tone="zinc">{mastery.length} topics</Badge>}
+      >
         <div className="p-5 pt-4">
           {mastery.length ? (
             <ul className="divide-y divide-zinc-100 dark:divide-ink-800">
@@ -285,7 +278,7 @@ export function RevisionQueue() {
             />
           )}
         </div>
-      </Card>
+      </CollapsibleCard>
     </div>
   )
 }

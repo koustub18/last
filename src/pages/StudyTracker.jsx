@@ -134,8 +134,8 @@ function TodaySummary() {
   )
 }
 
-function ManualEntry() {
-  const { state, dispatch, today, phase, notify } = useApp()
+function ManualEntryForm({ onClose, onAdded }) {
+  const { dispatch, today, phase, notify } = useApp()
   const [form, setForm] = useState(() => ({
     date: today,
     category: loadLastEntry().category,
@@ -188,22 +188,17 @@ function ManualEntry() {
     saveLastEntry({ category: form.category, durationSec })
     notify('Manual time added', `${formatDuration(durationSec)} on ${formatShort(form.date)}.`)
     setForm((current) => ({ ...current, hours: '', minutes: '', note: '' }))
+    onAdded?.(form.date)
+    onClose?.()
   }
 
   return (
-    <Card>
-      <CardHeader
-        title="Add study time"
-        subtitle="Enter how many hours you studied and what you covered. Nothing is timed automatically."
-        icon={Plus}
-        action={<Badge tone="zinc">Manual</Badge>}
-      />
-      <form onSubmit={submit} className="space-y-3 p-5">
-        {!canLog ? (
-          <InlineAlert tone="amber" title="Manual logging is closed">
-            New records can only be added during the 161-day mission window.
-          </InlineAlert>
-        ) : null}
+    <form onSubmit={submit} className="space-y-3">
+      {!canLog ? (
+        <InlineAlert tone="amber" title="Manual logging is closed">
+          New records can only be added during the 161-day mission window.
+        </InlineAlert>
+      ) : null}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Date" htmlFor="manual-date">
             <Input
@@ -276,17 +271,23 @@ function ManualEntry() {
             {error}
           </p>
         ) : null}
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <p className="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
             Time is recorded exactly as you enter it.
           </p>
-          <Button type="submit" disabled={!canLog} className="shrink-0">
-            <Plus className="h-4 w-4" />
-            Add time
-          </Button>
+          <div className="flex shrink-0 gap-2">
+            {onClose ? (
+              <Button type="button" variant="secondary" onClick={onClose}>
+                Cancel
+              </Button>
+            ) : null}
+            <Button type="submit" disabled={!canLog}>
+              <Plus className="h-4 w-4" />
+              Add time
+            </Button>
+          </div>
         </div>
       </form>
-    </Card>
   )
 }
 
@@ -844,6 +845,7 @@ function PeriodCards() {
 
 export function StudyTracker() {
   const { today, phase } = useApp()
+  const [addOpen, setAddOpen] = useState(false)
   const [selectedDate, setSelectedDate] = useState(() => {
     const fallback = phase === 'ended' ? MISSION.end : today
     const rawQuery = window.location.hash.split('?')[1] || ''
@@ -866,18 +868,33 @@ export function StudyTracker() {
           <>
             <Badge tone="green">Min 8h weekday</Badge>
             <Badge tone="violet">Min 10h weekend</Badge>
+            <Button onClick={() => setAddOpen(true)}>
+              <Plus className="h-4 w-4" />
+              Add study time
+            </Button>
           </>
         }
       />
 
       <TodaySummary />
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <ManualEntry />
-        <HistorySection selectedDate={selectedDate} setSelectedDate={setSelectedDate} />
-      </div>
+      <HistorySection selectedDate={selectedDate} setSelectedDate={setSelectedDate} />
 
       <PeriodCards />
+
+      <Modal
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        title="Add study time"
+        description="Enter how many hours you studied and what you covered. Nothing is timed automatically."
+      >
+        <ManualEntryForm
+          onClose={() => setAddOpen(false)}
+          onAdded={(dateKey) => {
+            if (dateKey && dateKey <= today) setSelectedDate(dateKey)
+          }}
+        />
+      </Modal>
 
       <p className="mx-auto max-w-3xl text-center text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
         Minimums are derived from the weekday in Asia/Kolkata: 8h weekdays, 10h weekends. Extra

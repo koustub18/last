@@ -33,6 +33,7 @@ import {
   Field,
   InlineAlert,
   Input,
+  MetricStrip,
   Modal,
   PageHeading,
   Select,
@@ -64,28 +65,6 @@ function difficultyTone(difficulty) {
   if (difficulty === 'Easy') return 'green'
   if (difficulty === 'Medium') return 'amber'
   return 'red'
-}
-
-function StatCard({ label, value, sub, icon: Icon, accent }) {
-  return (
-    <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-soft dark:border-ink-700/80 dark:bg-ink-850">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
-          {label}
-        </span>
-        {Icon ? (
-          <Icon
-            className={cn('h-3.5 w-3.5', accent ? 'text-emerald-500' : 'text-zinc-500 dark:text-zinc-400')}
-            aria-hidden="true"
-          />
-        ) : null}
-      </div>
-      <p className="tabular mt-2 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-        {value}
-      </p>
-      {sub ? <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">{sub}</p> : null}
-    </div>
-  )
 }
 
 function TodayCard() {
@@ -239,7 +218,7 @@ function StreakCard() {
   )
 }
 
-function AddProblemForm() {
+function AddProblemForm({ onClose }) {
   const { state, dispatch, today, phase, notify } = useApp()
   const [form, setForm] = useState({
     date: today,
@@ -311,23 +290,17 @@ function AddProblemForm() {
       starred: false,
       mistake: '',
     }))
+    onClose?.()
   }
 
   return (
-    <Card>
-      <CardHeader
-        title="Log a problem"
-        subtitle="Duplicate entries for the same problem on the same day are blocked."
-        icon={Plus}
-        action={<Badge tone="green">Minimum 1 solved</Badge>}
-      />
-      <form onSubmit={submit} className="space-y-3 p-5">
-        {!canLog ? (
-          <InlineAlert tone="amber" title="Logging is closed">
-            Problems can only be added during the mission window. The record stays read-only after
-            the mission ends.
-          </InlineAlert>
-        ) : null}
+    <form onSubmit={submit} className="space-y-3">
+      {!canLog ? (
+        <InlineAlert tone="amber" title="Logging is closed">
+          Problems can only be added during the mission window. The record stays read-only after
+          the mission ends.
+        </InlineAlert>
+      ) : null}
         <div className="grid grid-cols-2 gap-3">
           <Field label="Date solved" htmlFor="lc-date">
             <Input
@@ -467,14 +440,18 @@ function AddProblemForm() {
             {error}
           </p>
         ) : null}
-        <div className="flex justify-end pt-1">
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+          {onClose ? (
+            <Button type="button" variant="secondary" onClick={onClose}>
+              Cancel
+            </Button>
+          ) : null}
           <Button type="submit" disabled={!canLog}>
             <Plus className="h-4 w-4" />
             Add problem
           </Button>
         </div>
       </form>
-    </Card>
   )
 }
 
@@ -1066,12 +1043,8 @@ function summaryGroups(state, today, { normalized, difficulty, status }) {
 }
 
 export function LeetCodeTracker() {
-  const { state, summary, phase, today } = useApp()
-  const totalEntries = summaryGroups(state, today, {
-    normalized: '',
-    difficulty: 'all',
-    status: 'all',
-  }).reduce((sum, g) => sum + g.problems.length, 0)
+  const { state, summary, today } = useApp()
+  const [addOpen, setAddOpen] = useState(false)
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -1079,15 +1052,22 @@ export function LeetCodeTracker() {
         title="LeetCode tracker"
         description="Attempted is not solved. Star tricky problems and note your mistakes so your next attempt is sharper."
         action={
-          <ButtonLink
-            href="https://leetcode.com/problemset/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Code2 className="h-4 w-4" />
-            Solve Today's LeetCode
-            <ExternalLink className="h-3.5 w-3.5" />
-          </ButtonLink>
+          <>
+            <Button onClick={() => setAddOpen(true)}>
+              <Plus className="h-4 w-4" />
+              Add problem
+            </Button>
+            <ButtonLink
+              href="https://leetcode.com/problemset/"
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="secondary"
+            >
+              <Code2 className="h-4 w-4" />
+              Solve Today's LeetCode
+              <ExternalLink className="h-3.5 w-3.5" />
+            </ButtonLink>
+          </>
         }
       />
 
@@ -1096,25 +1076,48 @@ export function LeetCodeTracker() {
         <StreakCard />
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <AddProblemForm />
-        <WeeklyMonthlyCard />
-      </div>
+      <MetricStrip
+        items={[
+          {
+            label: 'Total solved',
+            value: summary.solvedTotal,
+            sub: `${summary.attemptedTotal} attempted (excluded)`,
+            icon: Trophy,
+            accent: true,
+          },
+          {
+            label: 'Easy',
+            value: summary.difficulty.Easy,
+            sub: 'solved',
+            icon: CheckCircle2,
+          },
+          {
+            label: 'Medium',
+            value: summary.difficulty.Medium,
+            sub: 'solved',
+            icon: CheckCircle2,
+          },
+          {
+            label: 'Hard',
+            value: summary.difficulty.Hard,
+            sub: 'solved',
+            icon: CheckCircle2,
+          },
+        ]}
+      />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard
-          label="Total solved"
-          value={summary.solvedTotal}
-          sub={`${summary.attemptedTotal} attempted (excluded)`}
-          icon={Trophy}
-          accent
-        />
-        <StatCard label="Easy" value={summary.difficulty.Easy} sub="solved" icon={CheckCircle2} />
-        <StatCard label="Medium" value={summary.difficulty.Medium} sub="solved" icon={CheckCircle2} />
-        <StatCard label="Hard" value={summary.difficulty.Hard} sub="solved" icon={CheckCircle2} />
-      </div>
+      <WeeklyMonthlyCard />
 
       <History />
+
+      <Modal
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        title="Log a problem"
+        description="Duplicate entries for the same problem on the same day are blocked. Only a Solved problem counts toward the daily minimum."
+      >
+        <AddProblemForm onClose={() => setAddOpen(false)} />
+      </Modal>
     </div>
   )
 }
