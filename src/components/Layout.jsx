@@ -37,7 +37,11 @@ const SHORTCUTS = [
 
 function Brand() {
   return (
-    <a href="#/dashboard" className="flex items-center gap-2.5" aria-label="DSA Mission dashboard">
+    <a
+      href="#/dashboard"
+      className="flex min-h-11 items-center gap-2.5 rounded-lg"
+      aria-label="DSA Mission dashboard"
+    >
       <span className="grid h-9 w-9 place-items-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 font-mono text-[11px] font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
         DSA
       </span>
@@ -83,7 +87,7 @@ function Sidebar({ route }) {
               href={`#/${item.id}`}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+                'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium',
                 active
                   ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                   : 'text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-ink-800 dark:hover:text-zinc-200',
@@ -145,7 +149,7 @@ function TopBar({ onShortcuts }) {
             onClick={onShortcuts}
             aria-label="Keyboard shortcuts"
             title="Keyboard shortcuts (?)"
-            className="hidden h-11 w-11 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-800 sm:grid dark:text-zinc-400 dark:hover:bg-ink-800 dark:hover:text-zinc-100"
+            className="hidden h-11 w-11 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-800 sm:grid dark:text-zinc-400 dark:hover:bg-ink-800 dark:hover:text-zinc-100"
           >
             <Keyboard className="h-4 w-4" />
           </button>
@@ -156,7 +160,7 @@ function TopBar({ onShortcuts }) {
             }
             aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
             title={isDark ? 'Light theme' : 'Dark theme'}
-            className="grid h-11 w-11 place-items-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-ink-800 dark:hover:text-zinc-100"
+            className="grid h-11 w-11 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-ink-800 dark:hover:text-zinc-100"
           >
             {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -182,7 +186,7 @@ function MobileNav({ route }) {
               href={`#/${item.id}`}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1 text-[10px] font-medium transition-colors',
+                'flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1 text-[10px] font-medium',
                 active
                   ? 'text-emerald-600 dark:text-emerald-400'
                   : 'text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200',
@@ -190,7 +194,7 @@ function MobileNav({ route }) {
             >
               <span
                 className={cn(
-                  'grid h-7 w-11 place-items-center rounded-lg transition-colors',
+                  'grid h-7 w-11 place-items-center rounded-lg',
                   active && 'bg-emerald-500/10',
                 )}
               >

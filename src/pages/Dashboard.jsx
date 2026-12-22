@@ -58,6 +58,7 @@ import {
   PageHeading,
   ProgressBar,
   Select,
+  Tabs,
   Textarea,
 } from '../components/ui.jsx'
 
@@ -187,10 +188,10 @@ function ChainPanel({ state, summary, today }) {
   const grace = days.filter((day) => day.frozen).length
 
   return (
-    <div className="flex flex-col gap-4 p-4 pt-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-      <div>
+    <div className="flex flex-col gap-4 p-4 pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-5">
+      <div className="min-w-0">
         <div
-          className="grid grid-flow-col grid-rows-7 gap-1"
+          className="grid w-fit grid-flow-col grid-rows-7 gap-1"
           role="img"
           aria-label={`Mission chain: ${complete} complete days, ${studyOnly} study-only days, ${grace} grace days.`}
         >
@@ -201,7 +202,7 @@ function ChainPanel({ state, summary, today }) {
                 key={day.key}
                 title={chainTitle(day)}
                 className={cn(
-                  'relative block h-2.5 w-2.5 rounded-[3px] sm:h-3 sm:w-3',
+                  'relative block h-2 w-2 rounded-[3px] sm:h-3 sm:w-3',
                   day.isToday &&
                     'ring-2 ring-emerald-400 ring-offset-1 ring-offset-white dark:ring-offset-ink-850',
                 )}
@@ -250,7 +251,7 @@ function ChainPanel({ state, summary, today }) {
           })}
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 sm:max-w-56">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 sm:max-w-56 sm:shrink-0">
         <span className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-[3px] bg-emerald-500" /> Complete
         </span>
@@ -490,7 +491,7 @@ function QuickLogModal({ open, onClose }) {
       title="Log study time"
       description="Record a session for today. Nothing is timed automatically."
     >
-      <form onSubmit={submit} className="space-y-3">
+      <form onSubmit={submit} noValidate className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <Field label="Hours" htmlFor="quick-hours">
             <Input
@@ -690,109 +691,110 @@ function CalendarPanel({ month, setMonth }) {
 
   return (
     <div className="p-4 pt-4 sm:p-5">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <Button
-            variant="secondary"
-            size="icon"
-            onClick={() => setMonth((current) => addMonths(current, -1))}
-            disabled={month <= firstMonth}
-            aria-label="Previous month"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <span className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-            {formatMonth(month)}
-          </span>
-          <Button
-            variant="secondary"
-            size="icon"
-            onClick={() => setMonth((current) => addMonths(current, 1))}
-            disabled={month >= lastMonth}
-            aria-label="Next month"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-        <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-          {CALENDAR_WEEKDAYS.map((day) => (
-            <span key={day}>{day}</span>
-          ))}
-        </div>
-        <div className="mt-1 grid grid-cols-7 gap-1">
-          {cells.map((key, index) => {
-            if (!key) return <span key={`pad-${index}`} className="h-11" aria-hidden="true" />
-            if (!isMissionDay(key)) {
-              return (
-                <span
-                  key={key}
-                  className="flex h-11 items-center justify-center text-[11px] text-zinc-300 dark:text-ink-700"
-                  aria-hidden="true"
-                >
-                  {Number(key.slice(8))}
-                </span>
-              )
-            }
-            const day = summary.statsMap.get(key) ?? computeDayStats(state, key, today)
-            const label = `${formatLong(key)} · ${calendarStatus(day)}${
-              day.studySec ? ` · ${formatDuration(day.studySec)}` : ''
-            }`
-            const classes = cn(
-              'flex h-11 flex-col items-center justify-center rounded-lg text-[11px] transition-colors',
-              calendarTone(day),
-              day.isToday &&
-                'ring-2 ring-emerald-400 ring-offset-1 ring-offset-white dark:ring-offset-ink-850',
-            )
-            const content = (
-              <>
-                <span className="tabular leading-none">{Number(key.slice(8))}</span>
-                {day.frozen ? (
-                  <Snowflake className="mt-0.5 h-2.5 w-2.5" aria-hidden="true" />
-                ) : null}
-              </>
-            )
-            if (key <= today) {
-              return (
-                <a
-                  key={key}
-                  href={`#/study?date=${key}`}
-                  aria-label={label}
-                  title={label}
-                  className={cn(classes, 'hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-emerald-500/50')}
-                >
-                  {content}
-                </a>
-              )
-            }
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <Button
+          variant="secondary"
+          size="icon"
+          onClick={() => setMonth((current) => addMonths(current, -1))}
+          disabled={month <= firstMonth}
+          aria-label="Previous month"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </Button>
+        <span className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+          {formatMonth(month)}
+        </span>
+        <Button
+          variant="secondary"
+          size="icon"
+          onClick={() => setMonth((current) => addMonths(current, 1))}
+          disabled={month >= lastMonth}
+          aria-label="Next month"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+      </div>
+      <div className="-mx-4 grid grid-cols-7 gap-0.5 text-center text-[10px] font-semibold uppercase tracking-wide text-zinc-500 sm:mx-0 sm:gap-1 dark:text-zinc-400">
+        {CALENDAR_WEEKDAYS.map((day) => (
+          <span key={day}>{day}</span>
+        ))}
+      </div>
+      <div className="-mx-4 mt-1 grid grid-cols-7 gap-0.5 sm:mx-0 sm:gap-1">
+        {cells.map((key, index) => {
+          if (!key) return <span key={`pad-${index}`} className="h-11" aria-hidden="true" />
+          if (!isMissionDay(key)) {
             return (
-              <span key={key} role="img" aria-label={label} title={label} className={classes}>
-                {content}
+              <span
+                key={key}
+                className="flex h-11 items-center justify-center text-[11px] text-zinc-300 dark:text-ink-700"
+                aria-hidden="true"
+              >
+                {Number(key.slice(8))}
               </span>
             )
-          })}
-        </div>
-        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[3px] border border-emerald-500/40 bg-emerald-500/30" />
-            Complete
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[3px] border border-amber-500/40 bg-amber-500/30" />
-            Partial
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[3px] border border-zinc-200 bg-zinc-200 dark:border-ink-700 dark:bg-ink-800" />
-            Missed
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[3px] border border-violet-500/40 bg-violet-500/30" />
-            Grace day
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[3px] border border-dashed border-zinc-300 dark:border-ink-700" />
-            Upcoming
-          </span>
-        </div>
+          }
+          const day = summary.statsMap.get(key) ?? computeDayStats(state, key, today)
+          const label = `${formatLong(key)} · ${calendarStatus(day)}${
+            day.studySec ? ` · ${formatDuration(day.studySec)}` : ''
+          }`
+          const classes = cn(
+            'flex h-11 flex-col items-center justify-center rounded-lg text-[11px]',
+            calendarTone(day),
+            day.isToday &&
+              'ring-2 ring-emerald-400 ring-offset-1 ring-offset-white dark:ring-offset-ink-850',
+          )
+          const content = (
+            <>
+              <span className="tabular leading-none">{Number(key.slice(8))}</span>
+              {day.frozen ? <Snowflake className="mt-0.5 h-2.5 w-2.5" aria-hidden="true" /> : null}
+            </>
+          )
+          if (key <= today) {
+            return (
+              <a
+                key={key}
+                href={`#/study?date=${key}`}
+                aria-label={label}
+                title={label}
+                className={cn(
+                  classes,
+                  'hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50',
+                )}
+              >
+                {content}
+              </a>
+            )
+          }
+          return (
+            <span key={key} role="img" aria-label={label} title={label} className={classes}>
+              {content}
+            </span>
+          )
+        })}
       </div>
+      <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[3px] border border-emerald-500/40 bg-emerald-500/30" />
+          Complete
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[3px] border border-amber-500/40 bg-amber-500/30" />
+          Partial
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[3px] border border-zinc-200 bg-zinc-200 dark:border-ink-700 dark:bg-ink-800" />
+          Missed
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[3px] border border-violet-500/40 bg-violet-500/30" />
+          Grace day
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[3px] border border-dashed border-zinc-300 dark:border-ink-700" />
+          Upcoming
+        </span>
+      </div>
+    </div>
   )
 }
 
@@ -819,8 +821,8 @@ function ProgressPanel() {
       : `${summary.daysCompleted} / ${MISSION.totalDays} complete`
 
   const tabs = [
-    { id: 'calendar', label: 'Calendar', icon: CalendarDays },
-    { id: 'chain', label: '161-day chain', icon: CalendarCheck },
+    { id: 'calendar', label: 'Calendar' },
+    { id: 'chain', label: '161-day chain' },
   ]
   const ActiveIcon = tab === 'calendar' ? CalendarDays : CalendarCheck
 
@@ -842,35 +844,20 @@ function ProgressPanel() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="zinc">{badge}</Badge>
-          <div
-            role="tablist"
-            aria-label="Mission progress"
-            className="inline-flex rounded-xl border border-zinc-200 bg-zinc-50 p-1 dark:border-ink-700 dark:bg-ink-900"
-          >
-            {tabs.map((item) => {
-              const selected = tab === item.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setTab(item.id)}
-                  className={cn(
-                    'min-h-11 rounded-lg px-3 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500/40',
-                    selected
-                      ? 'bg-white text-zinc-900 shadow-sm dark:bg-ink-750 dark:text-zinc-50'
-                      : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200',
-                  )}
-                >
-                  {item.label}
-                </button>
-              )
-            })}
-          </div>
+          <Tabs
+            idBase="progress"
+            tabs={tabs}
+            value={tab}
+            onChange={setTab}
+            label="Mission progress"
+          />
         </div>
       </div>
-      <div role="tabpanel">
+      <div
+        role="tabpanel"
+        id={`progress-panel-${tab}`}
+        aria-labelledby={`progress-tab-${tab}`}
+      >
         {tab === 'calendar' ? (
           <CalendarPanel month={month} setMonth={setMonth} />
         ) : (
@@ -913,13 +900,12 @@ function PlanCard() {
   }
 
   return (
-    <Card>
-      <CardHeader
-        title={title}
-        subtitle="One or two lines: topics or problems to start with. It appears at the top of the dashboard that morning."
-        icon={Target}
-        action={<Badge tone="zinc">Optional</Badge>}
-      />
+    <CollapsibleCard
+      title={title}
+      subtitle="Optional: one or two lines for the top of that morning's dashboard."
+      icon={Target}
+      action={<Badge tone="zinc">{saved.trim() ? 'Planned' : 'Optional'}</Badge>}
+    >
       <div className="p-5 pt-4">
         <label htmlFor="tomorrow-plan" className="sr-only">
           Plan for {beforeStart ? 'Day 1' : 'tomorrow'}
@@ -941,7 +927,7 @@ function PlanCard() {
           </Button>
         </div>
       </div>
-    </Card>
+    </CollapsibleCard>
   )
 }
 
@@ -1245,7 +1231,7 @@ function ActiveView({ summary }) {
       <Card
         className={cn(
           'overflow-hidden',
-          todayStats.complete && 'seal-pop border-emerald-500/30',
+          todayStats.complete && 'border-emerald-500/30',
         )}
       >
         <CardHeader
@@ -1373,7 +1359,8 @@ function EndedView({ summary, state }) {
               <ProgressBar value={summary.overallPercent} label="Final mission completion" />
             </div>
             <p className="mt-2 text-[11px] text-zinc-500 dark:text-zinc-400">
-              Final pace through the penultimate day: {paceTone === 'amber' ? 'behind' : paceTone === 'green' ? 'ahead' : 'on pace'}.
+              Final pace through the penultimate day:{' '}
+              {paceTone === 'amber' ? 'behind' : paceTone === 'green' ? 'ahead' : 'on pace'}.
             </p>
           </div>
         </div>
@@ -1388,10 +1375,11 @@ function EndedView({ summary, state }) {
             accent: true,
           },
           {
-            label: 'Days remaining',
-            value: summary.daysRemaining,
-            sub: `until ${formatShort(MISSION.end)}`,
-            icon: Target,
+            label: 'Days missed',
+            value: summary.missedFullDays,
+            sub: `of ${summary.elapsedDays} elapsed`,
+            icon: AlertTriangle,
+            tone: summary.missedFullDays > 0 ? 'amber' : undefined,
           },
           {
             label: 'Actual study',

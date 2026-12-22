@@ -58,7 +58,7 @@ function RevisionItem({ item, dateKey, problem, onToggle, today }) {
               href={problem.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-w-0 items-center gap-1 text-sm font-medium text-zinc-900 hover:text-emerald-600 hover:underline dark:text-zinc-100 dark:hover:text-emerald-400"
+              className="inline-flex min-h-11 min-w-0 items-center gap-1 text-sm font-medium text-zinc-900 hover:text-emerald-600 hover:underline dark:text-zinc-100 dark:hover:text-emerald-400"
             >
               <span className="truncate">{problem.name}</span>
               <ExternalLink className="h-3 w-3 shrink-0" />

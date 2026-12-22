@@ -18,7 +18,7 @@ const Analytics = lazy(() =>
 function PageLoader() {
   return (
     <div className="flex min-h-[40vh] items-center justify-center text-sm text-zinc-500 dark:text-zinc-400">
-      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+      <Loader2 className="mr-2 h-4 w-4" />
       Loading analytics…
     </div>
   )

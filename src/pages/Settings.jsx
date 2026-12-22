@@ -31,9 +31,11 @@ import {
   Button,
   Card,
   CardHeader,
+  CollapsibleCard,
   Field,
   InlineAlert,
   Input,
+  MetricStrip,
   Modal,
   PageHeading,
   Toggle,
@@ -82,7 +84,7 @@ function ThemeSection() {
                 onClick={() => dispatch({ type: 'SET_SETTINGS', patch: { theme: option.id } })}
                 aria-pressed={active}
                 className={cn(
-                  'inline-flex h-11 items-center gap-2 rounded-lg px-3 text-xs font-medium transition-colors',
+                  'inline-flex h-11 items-center gap-2 rounded-lg px-3 text-xs font-medium',
                   active
                     ? 'bg-white text-zinc-900 shadow-sm dark:bg-ink-750 dark:text-zinc-50'
                     : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200',
@@ -237,14 +239,15 @@ function RemindersSection() {
               </span>
             ))}
           </div>
-          <div className="mt-3 flex gap-2">
-            <Input
-              type="time"
-              value={newTime}
-              onChange={(event) => setNewTime(event.target.value)}
-              className="w-32"
-              aria-label="New reminder time"
-            />
+          <div className="mt-3 flex flex-wrap gap-2">
+            <div className="w-32 shrink-0">
+              <Input
+                type="time"
+                value={newTime}
+                onChange={(event) => setNewTime(event.target.value)}
+                aria-label="New reminder time"
+              />
+            </div>
             <Button variant="secondary" size="md" onClick={addTime}>
               <Plus className="h-3.5 w-3.5" />
               Add time
@@ -353,20 +356,14 @@ function DataSection() {
       icon={Database}
     >
       <div className="space-y-4">
-        <div className="grid grid-cols-3 gap-2 rounded-xl border border-zinc-200 p-3 text-center dark:border-ink-700">
-          {[
-            ['Days', dayCount],
-            ['Sessions', sessionCount],
-            ['Problems', problemCount],
-          ].map(([label, value]) => (
-            <div key={label}>
-              <p className="tabular text-lg font-semibold text-zinc-900 dark:text-zinc-50">{value}</p>
-              <p className="text-[11px] uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                {label}
-              </p>
-            </div>
-          ))}
-        </div>
+        <MetricStrip
+          columns={3}
+          items={[
+            { label: 'Days', value: dayCount },
+            { label: 'Sessions', value: sessionCount },
+            { label: 'Problems', value: problemCount },
+          ]}
+        />
 
         <div className="flex flex-wrap gap-2">
           <Button onClick={exportData}>
@@ -408,7 +405,7 @@ function DataSection() {
         ) : null}
 
         <details className="group rounded-xl border border-red-500/20 bg-red-500/[0.03] p-3">
-          <summary className="cursor-pointer select-none text-xs font-medium text-red-700 dark:text-red-400">
+          <summary className="flex min-h-11 cursor-pointer select-none items-center text-xs font-medium text-red-700 dark:text-red-400">
             Danger zone
           </summary>
           <p className="mt-2 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
@@ -520,43 +517,47 @@ function MissionSection() {
     ['Time zone', 'Asia/Kolkata (IST)'],
   ]
   return (
-    <Section
+    <CollapsibleCard
       title="Mission rules"
       subtitle="Minimums, not maximums. Extra study always counts; you cannot lower a target."
       icon={ShieldCheck}
       action={<Badge tone="green">Flexible</Badge>}
     >
-      <dl className="divide-y divide-zinc-100 dark:divide-ink-800">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex items-start justify-between gap-4 py-2.5 text-xs">
-            <dt className="text-zinc-500 dark:text-zinc-400">{label}</dt>
-            <dd className="text-right font-medium text-zinc-800 dark:text-zinc-200">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-3 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-        A day is only complete when the study minimum (8h weekday, 10h weekend) and at least one
-        solved LeetCode problem are both recorded. A grace day keeps your streak alive without
-        counting the day as complete. {summary.daysCompleted} of {summary.elapsedDays} elapsed
-        days are complete.
-      </p>
-    </Section>
+      <div className="px-5 pb-5 pt-3">
+        <dl className="divide-y divide-zinc-100 dark:divide-ink-800">
+          {rows.map(([label, value]) => (
+            <div key={label} className="flex items-start justify-between gap-4 py-2.5 text-xs">
+              <dt className="text-zinc-500 dark:text-zinc-400">{label}</dt>
+              <dd className="text-right font-medium text-zinc-800 dark:text-zinc-200">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-3 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+          A day is only complete when the study minimum (8h weekday, 10h weekend) and at least one
+          solved LeetCode problem are both recorded. A grace day keeps your streak alive without
+          counting the day as complete. {summary.daysCompleted} of {summary.elapsedDays} elapsed
+          days are complete.
+        </p>
+      </div>
+    </CollapsibleCard>
   )
 }
 
 function AboutSection() {
   return (
-    <Section
+    <CollapsibleCard
       title="About this tracker"
       subtitle="Personal discipline tool, not a SaaS."
       icon={Database}
     >
-      <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-        Records live only in this browser. There is no account, server, sync, or analytics, and
-        records are never reset automatically. Export a JSON backup regularly. Browser
-        notifications only run while this tab is open.
-      </p>
-    </Section>
+      <div className="px-5 pb-5 pt-3">
+        <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+          Records live only in this browser. There is no account, server, sync, or analytics, and
+          records are never reset automatically. Export a JSON backup regularly. Browser
+          notifications only run while this tab is open.
+        </p>
+      </div>
+    </CollapsibleCard>
   )
 }
 

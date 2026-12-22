@@ -57,11 +57,13 @@ that calendar month (e.g. January 2027 = 21 weekdays × 8h + 10 weekend days × 
 - **Revision** — queue of starred problems and mistake notes, oldest revision first, with
   "Mark revised today" / undo; collapsible topic strength list sorted weakest first (solved,
   attempted, mistake notes, last practiced).
-- **Analytics** — daily study bars vs target, cumulative planned vs actual, weekly study,
-  weekly solved problems stacked by difficulty, category distribution, streaks, monthly
-  record. Charts render only from recorded data.
+- **Analytics** — compact metric strip and three tabs: **Study trends** (daily bars vs
+  target, cumulative planned vs actual), **Study mix** (weekly study, category
+  distribution, monthly record), and **LeetCode & streaks** (weekly solved problems stacked
+  by difficulty plus streak stats). Charts render only from recorded data.
 - **Settings** — theme (dark default / light), reminder times and notification permission,
-  JSON export, import with **Merge** or **Replace**, reset with confirmation, mission rules.
+  JSON export, import with **Merge** or **Replace**, reset with confirmation, plus
+  collapsible mission rules and about sections.
 
 Keyboard shortcuts on a laptop: `L` opens the quick log, `C` opens LeetCode, `?` shows the
 shortcut list, and `Esc` closes dialogs. Shortcuts are ignored while typing in a field.

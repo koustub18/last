@@ -80,7 +80,7 @@ function TodaySummary() {
     <Card>
       <CardHeader
         title={isFinal ? 'Final day total' : "Today's total"}
-        subtitle={isFinal ? '10 June 2027 · saved sessions only.' : 'Saved sessions only.'}
+        subtitle={isFinal ? `${formatLong(MISSION.end)} · saved sessions only.` : 'Saved sessions only.'}
         icon={Clock3}
       />
       <div className="flex flex-col items-center gap-5 p-5 sm:flex-row">
@@ -134,15 +134,19 @@ function TodaySummary() {
   )
 }
 
-function ManualEntryForm({ onClose, onAdded }) {
+function ManualEntryForm({ initialDate, onClose, onAdded }) {
   const { dispatch, today, phase, notify } = useApp()
-  const [form, setForm] = useState(() => ({
-    date: today,
-    category: loadLastEntry().category,
-    hours: '',
-    minutes: '',
-    note: '',
-  }))
+  const [form, setForm] = useState(() => {
+    const maxDate = today > MAX_LOG_DATE ? MAX_LOG_DATE : today
+    const requested = isMissionDay(initialDate) && initialDate <= maxDate ? initialDate : maxDate
+    return {
+      date: requested || today,
+      category: loadLastEntry().category,
+      hours: '',
+      minutes: '',
+      note: '',
+    }
+  })
   const [error, setError] = useState('')
   const canLog = phase === 'active'
 
@@ -193,101 +197,101 @@ function ManualEntryForm({ onClose, onAdded }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <form onSubmit={submit} noValidate className="space-y-3">
       {!canLog ? (
         <InlineAlert tone="amber" title="Manual logging is closed">
           New records can only be added during the 161-day mission window.
         </InlineAlert>
       ) : null}
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Date" htmlFor="manual-date">
-            <Input
-              id="manual-date"
-              type="date"
-              min={MISSION.start}
-              max={today > MAX_LOG_DATE ? MAX_LOG_DATE : today}
-              value={form.date}
-              onChange={(event) => setForm((f) => ({ ...f, date: event.target.value }))}
-              disabled={!canLog}
-              required
-            />
-          </Field>
-          <Field label="Category" htmlFor="manual-category">
-            <Select
-              id="manual-category"
-              value={form.category}
-              onChange={(event) => setForm((f) => ({ ...f, category: event.target.value }))}
-              disabled={!canLog}
-            >
-              {CATEGORIES.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.label}
-                </option>
-              ))}
-            </Select>
-          </Field>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Hours" htmlFor="manual-hours">
-            <Input
-              id="manual-hours"
-              type="number"
-              min="0"
-              max="24"
-              inputMode="numeric"
-              placeholder="0"
-              value={form.hours}
-              onChange={(event) => setForm((f) => ({ ...f, hours: event.target.value }))}
-              disabled={!canLog}
-            />
-          </Field>
-          <Field label="Minutes" htmlFor="manual-minutes">
-            <Input
-              id="manual-minutes"
-              type="number"
-              min="0"
-              max="59"
-              inputMode="numeric"
-              placeholder="0"
-              value={form.minutes}
-              onChange={(event) => setForm((f) => ({ ...f, minutes: event.target.value }))}
-              disabled={!canLog}
-            />
-          </Field>
-        </div>
-        <Field label="What did you study?" htmlFor="manual-note">
-          <Textarea
-            id="manual-note"
-            rows={2}
-            maxLength={280}
-            placeholder="e.g. Sliding window problems, notes on two pointers"
-            value={form.note}
-            onChange={(event) => setForm((f) => ({ ...f, note: event.target.value }))}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Field label="Date" htmlFor="manual-date">
+          <Input
+            id="manual-date"
+            type="date"
+            min={MISSION.start}
+            max={today > MAX_LOG_DATE ? MAX_LOG_DATE : today}
+            value={form.date}
+            onChange={(event) => setForm((f) => ({ ...f, date: event.target.value }))}
+            disabled={!canLog}
+            required
+          />
+        </Field>
+        <Field label="Category" htmlFor="manual-category">
+          <Select
+            id="manual-category"
+            value={form.category}
+            onChange={(event) => setForm((f) => ({ ...f, category: event.target.value }))}
+            disabled={!canLog}
+          >
+            {CATEGORIES.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.label}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Hours" htmlFor="manual-hours">
+          <Input
+            id="manual-hours"
+            type="number"
+            min="0"
+            max="24"
+            inputMode="numeric"
+            placeholder="0"
+            value={form.hours}
+            onChange={(event) => setForm((f) => ({ ...f, hours: event.target.value }))}
             disabled={!canLog}
           />
         </Field>
-        {error ? (
-          <p className="text-xs font-medium text-red-600 dark:text-red-400" role="alert">
-            {error}
-          </p>
-        ) : null}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <p className="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
-            Time is recorded exactly as you enter it.
-          </p>
-          <div className="flex shrink-0 gap-2">
-            {onClose ? (
-              <Button type="button" variant="secondary" onClick={onClose}>
-                Cancel
-              </Button>
-            ) : null}
-            <Button type="submit" disabled={!canLog}>
-              <Plus className="h-4 w-4" />
-              Add time
+        <Field label="Minutes" htmlFor="manual-minutes">
+          <Input
+            id="manual-minutes"
+            type="number"
+            min="0"
+            max="59"
+            inputMode="numeric"
+            placeholder="0"
+            value={form.minutes}
+            onChange={(event) => setForm((f) => ({ ...f, minutes: event.target.value }))}
+            disabled={!canLog}
+          />
+        </Field>
+      </div>
+      <Field label="What did you study?" htmlFor="manual-note">
+        <Textarea
+          id="manual-note"
+          rows={2}
+          maxLength={280}
+          placeholder="e.g. Sliding window problems, notes on two pointers"
+          value={form.note}
+          onChange={(event) => setForm((f) => ({ ...f, note: event.target.value }))}
+          disabled={!canLog}
+        />
+      </Field>
+      {error ? (
+        <p className="text-xs font-medium text-red-600 dark:text-red-400" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <p className="text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
+          Time is recorded exactly as you enter it.
+        </p>
+        <div className="flex shrink-0 gap-2">
+          {onClose ? (
+            <Button type="button" variant="secondary" onClick={onClose}>
+              Cancel
             </Button>
-          </div>
+          ) : null}
+          <Button type="submit" disabled={!canLog}>
+            <Plus className="h-4 w-4" />
+            Add time
+          </Button>
         </div>
-      </form>
+      </div>
+    </form>
   )
 }
 
@@ -311,7 +315,13 @@ function EditSessionModal({ open, onClose, session, dateKey }) {
     event.preventDefault()
     const hours = Number(form.hours || 0)
     const minutes = Number(form.minutes || 0)
-    if (!Number.isFinite(hours) || !Number.isFinite(minutes) || minutes > 59) {
+    if (
+      !Number.isFinite(hours) ||
+      !Number.isFinite(minutes) ||
+      hours < 0 ||
+      minutes < 0 ||
+      minutes > 59
+    ) {
       setError('Enter a valid duration.')
       return
     }
@@ -345,7 +355,7 @@ function EditSessionModal({ open, onClose, session, dateKey }) {
       title="Edit study entry"
       description="Update the hours, category, or what you studied."
     >
-      <form onSubmit={submit} className="space-y-3">
+      <form onSubmit={submit} noValidate className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <Field label="Hours" htmlFor="edit-hours">
             <Input
@@ -572,17 +582,18 @@ function HistorySection({ selectedDate, setSelectedDate }) {
         >
           <ChevronLeft className="h-4 w-4" />
         </Button>
-        <Input
-          type="date"
-          min={minDate}
-          max={maxDate}
-          value={selectedDate}
-          onChange={(event) => {
-            if (event.target.value) setSelectedDate(event.target.value)
-          }}
-          className="w-auto flex-1 sm:max-w-44"
-          aria-label="Select a date"
-        />
+        <div className="min-w-44 flex-1 sm:max-w-44">
+          <Input
+            type="date"
+            min={minDate}
+            max={maxDate}
+            value={selectedDate}
+            onChange={(event) => {
+              if (event.target.value) setSelectedDate(event.target.value)
+            }}
+            aria-label="Select a date"
+          />
+        </div>
         <Button
           variant="secondary"
           size="icon"
@@ -592,14 +603,14 @@ function HistorySection({ selectedDate, setSelectedDate }) {
         >
           <ChevronRight className="h-4 w-4" />
         </Button>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
           {statusBadge()}
           <Badge tone="zinc">{dailyTargetHours(selectedDate)}h min</Badge>
         </div>
       </div>
 
       {recentKeys.length ? (
-        <div className="grid grid-cols-7 gap-1 px-4 pt-4 sm:flex sm:flex-wrap sm:gap-1.5 sm:px-5">
+        <div className="flex gap-1.5 overflow-x-auto px-4 pb-1 pt-4 sm:flex-wrap sm:px-5">
           {recentKeys.map((key) => {
             const dayStats = computeDayStats(state, key, today)
             const active = key === selectedDate
@@ -609,7 +620,7 @@ function HistorySection({ selectedDate, setSelectedDate }) {
                 type="button"
                 onClick={() => setSelectedDate(key)}
                 className={cn(
-                  'flex min-w-0 flex-col items-center rounded-lg border px-0.5 py-1.5 text-[11px] transition-colors sm:min-w-[44px] sm:px-1.5 sm:py-1',
+                  'flex min-h-11 min-w-11 shrink-0 basis-11 flex-col items-center justify-center rounded-lg border px-1 py-1 text-[11px] sm:flex-none sm:px-2',
                   active
                     ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                     : 'border-zinc-200 text-zinc-500 hover:border-zinc-300 dark:border-ink-700 dark:text-zinc-400',
@@ -645,19 +656,20 @@ function HistorySection({ selectedDate, setSelectedDate }) {
             aria-label="Search study entries"
           />
         </div>
-        <Select
-          value={category}
-          onChange={(event) => setCategory(event.target.value)}
-          className="w-auto"
-          aria-label="Filter by category"
-        >
-          <option value="all">All categories</option>
-          {CATEGORIES.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.label}
-            </option>
-          ))}
-        </Select>
+        <div className="w-full sm:w-44">
+          <Select
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
+            aria-label="Filter by category"
+          >
+            <option value="all">All categories</option>
+            {CATEGORIES.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </Select>
+        </div>
       </div>
 
       <div className="p-5 pt-4">
@@ -843,21 +855,42 @@ function PeriodCards() {
   )
 }
 
+function requestedStudyDate() {
+  const rawQuery = window.location.hash.split('?')[1] || ''
+  const requested = new URLSearchParams(rawQuery).get('date')
+  return requested && isMissionDay(requested) ? requested : null
+}
+
+function fallbackStudyDate(phase, today) {
+  if (phase === 'ended') return MISSION.end
+  return today > MISSION.end ? MISSION.end : today
+}
+
 export function StudyTracker() {
   const { today, phase } = useApp()
   const [addOpen, setAddOpen] = useState(false)
   const [selectedDate, setSelectedDate] = useState(() => {
-    const fallback = phase === 'ended' ? MISSION.end : today
-    const rawQuery = window.location.hash.split('?')[1] || ''
-    const requested = new URLSearchParams(rawQuery).get('date')
-    if (requested && isMissionDay(requested)) return requested
-    return fallback
+    const fallback = fallbackStudyDate(phase, today)
+    const requested = requestedStudyDate()
+    if (!requested) return fallback
+    return requested > fallback ? fallback : requested
   })
 
   useEffect(() => {
     const maxDate = today > MISSION.end ? MISSION.end : today
     if (selectedDate > maxDate) setSelectedDate(maxDate)
   }, [today, selectedDate])
+
+  useEffect(() => {
+    const onHashChange = () => {
+      if (!window.location.hash.startsWith('#/study')) return
+      const maxDate = fallbackStudyDate(phase, today)
+      const requested = requestedStudyDate()
+      setSelectedDate(requested && requested <= maxDate ? requested : maxDate)
+    }
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [phase, today])
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -886,9 +919,10 @@ export function StudyTracker() {
         open={addOpen}
         onClose={() => setAddOpen(false)}
         title="Add study time"
-        description="Enter how many hours you studied and what you covered. Nothing is timed automatically."
+        description="Enter how many hours you studied and what you covered. The date starts on the record you are viewing."
       >
         <ManualEntryForm
+          initialDate={selectedDate}
           onClose={() => setAddOpen(false)}
           onAdded={(dateKey) => {
             if (dateKey && dateKey <= today) setSelectedDate(dateKey)

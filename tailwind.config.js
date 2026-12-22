@@ -22,20 +22,6 @@ export default {
       boxShadow: {
         soft: '0 1px 2px rgba(9,9,11,0.04), 0 1px 3px rgba(9,9,11,0.04)',
       },
-      keyframes: {
-        'fade-up': {
-          from: { opacity: '0', transform: 'translateY(6px)' },
-          to: { opacity: '1', transform: 'translateY(0)' },
-        },
-        'pulse-soft': {
-          '0%, 100%': { opacity: '1' },
-          '50%': { opacity: '0.55' },
-        },
-      },
-      animation: {
-        'fade-up': 'fade-up 180ms ease-out both',
-        'pulse-soft': 'pulse-soft 2s ease-in-out infinite',
-      },
     },
   },
   plugins: [],

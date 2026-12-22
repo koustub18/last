@@ -47,7 +47,7 @@ export function ProgressRing({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          className={cn('transition-[stroke-dashoffset] duration-700 ease-out', tones[tone])}
+          className={cn(tones[tone])}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">

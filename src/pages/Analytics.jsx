@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Area,
   Bar,
@@ -32,8 +32,10 @@ import {
   Card,
   CardHeader,
   EmptyState,
+  MetricStrip,
   PageHeading,
   ProgressBar,
+  Tabs,
 } from '../components/ui.jsx'
 
 function useChartTheme() {
@@ -66,32 +68,17 @@ function useChartTheme() {
   )
 }
 
-function StatCard({ label, value, sub, icon: Icon, accent }) {
+function ChartCard({ title, subtitle, icon, action, children }) {
   return (
-    <div className="rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-soft dark:border-ink-700/80 dark:bg-ink-850">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
-          {label}
-        </span>
-        {Icon ? (
-          <Icon
-            className={cn('h-3.5 w-3.5', accent ? 'text-emerald-500' : 'text-zinc-500 dark:text-zinc-400')}
-            aria-hidden="true"
-          />
-        ) : null}
-      </div>
-      <p className="tabular mt-2 text-xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-        {value}
-      </p>
-      {sub ? <p className="mt-0.5 text-[11px] text-zinc-500 dark:text-zinc-400">{sub}</p> : null}
-    </div>
+    <Card>
+      <CardHeader title={title} subtitle={subtitle} icon={icon} action={action} />
+      <div className="p-4 pt-3 sm:p-5 sm:pt-3">{children}</div>
+    </Card>
   )
 }
 
 function ChartEmpty({ title, description }) {
-  return (
-    <EmptyState icon={BarChart3} title={title} description={description} />
-  )
+  return <EmptyState icon={BarChart3} title={title} description={description} />
 }
 
 function DailyChart() {
@@ -152,7 +139,12 @@ function WeeklyChart() {
   const theme = useChartTheme()
   const weeks = useMemo(() => getWeekBuckets(state, today, 8), [state, today])
   if (!weeks.length) {
-    return <ChartEmpty title="No weekly data yet" description="Weekly study hours appear after the first day." />
+    return (
+      <ChartEmpty
+        title="No weekly data yet"
+        description="Weekly study hours appear after the first day."
+      />
+    )
   }
   return (
     <div className="h-[250px] w-full">
@@ -237,9 +229,31 @@ function LeetCodeChart() {
             labelFormatter={(label, payload) => payload?.[0]?.payload?.label ?? label}
           />
           <Legend wrapperStyle={{ fontSize: 11 }} />
-          <Bar dataKey="easy" name="Easy" stackId="a" fill={theme.emerald} maxBarSize={30} isAnimationActive={false} />
-          <Bar dataKey="medium" name="Medium" stackId="a" fill={theme.amber} maxBarSize={30} isAnimationActive={false} />
-          <Bar dataKey="hard" name="Hard" stackId="a" fill={theme.red} radius={[4, 4, 0, 0]} maxBarSize={30} isAnimationActive={false} />
+          <Bar
+            dataKey="easy"
+            name="Easy"
+            stackId="a"
+            fill={theme.emerald}
+            maxBarSize={30}
+            isAnimationActive={false}
+          />
+          <Bar
+            dataKey="medium"
+            name="Medium"
+            stackId="a"
+            fill={theme.amber}
+            maxBarSize={30}
+            isAnimationActive={false}
+          />
+          <Bar
+            dataKey="hard"
+            name="Hard"
+            stackId="a"
+            fill={theme.red}
+            radius={[4, 4, 0, 0]}
+            maxBarSize={30}
+            isAnimationActive={false}
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -251,10 +265,15 @@ function CumulativeChart() {
   const theme = useChartTheme()
   const data = useMemo(() => getCumulativeSeries(state, today), [state, today])
   if (!data.length) {
-    return <ChartEmpty title="No cumulative data yet" description="Planned vs actual appears after the mission starts." />
+    return (
+      <ChartEmpty
+        title="No cumulative data yet"
+        description="Planned vs actual appears after the mission starts."
+      />
+    )
   }
   return (
-    <div className="h-[260px] w-full">
+    <div className="h-[250px] w-full">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <defs>
@@ -324,7 +343,7 @@ function CategoryChart() {
         subtitle="Where your actual study time went."
         icon={PieIcon}
       />
-      <div className="p-5 pt-3">
+      <div className="p-4 pt-3 sm:p-5 sm:pt-3">
         {total === 0 ? (
           <ChartEmpty
             title="No category data yet"
@@ -390,13 +409,17 @@ function StreaksCard() {
   ]
   return (
     <Card>
-      <CardHeader title="Streaks & consistency" subtitle="Current and longest, computed from real records." icon={Flame} />
-      <div className="p-5 pt-4">
+      <CardHeader
+        title="Streaks & consistency"
+        subtitle="Current and longest, computed from real records."
+        icon={Flame}
+      />
+      <div className="p-4 pt-4 sm:p-5">
         <ul className="divide-y divide-zinc-100 dark:divide-ink-800">
           {rows.map((row) => {
             const Icon = row.icon
             return (
-              <li key={row.label} className="flex items-center gap-3 py-3">
+              <li key={row.label} className="flex items-center gap-3 py-3 first:pt-0">
                 <Icon className={cn('h-4 w-4 shrink-0', row.color)} aria-hidden="true" />
                 <span className="min-w-0 flex-1 text-xs font-medium text-zinc-700 dark:text-zinc-300">
                   {row.label}
@@ -420,8 +443,12 @@ function StreaksCard() {
               {summary.weekly.percent}%
             </span>
           </div>
-          <ProgressBar value={summary.weekly.percent} className="mt-2 h-1.5" label="Weekly consistency" />
-          <p className="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+          <ProgressBar
+            value={summary.weekly.percent}
+            className="mt-2 h-1.5"
+            label="Weekly consistency"
+          />
+          <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-500 dark:text-zinc-400">
             {summary.weekly.complete} of {summary.weekly.elapsed} elapsed days this week were fully
             complete.
           </p>
@@ -435,41 +462,49 @@ function MonthlyCard() {
   const { state, today } = useApp()
   const months = useMemo(() => getMonthBuckets(state, today), [state, today])
   return (
-    <Card>
-      <CardHeader title="Monthly record" subtitle="Actual vs planned study hours." icon={CalendarCheck} />
-      <div className="p-5 pt-4">
-        {!months.length ? (
-          <ChartEmpty title="No monthly record yet" description="Monthly totals appear after the mission starts." />
-        ) : (
-          <ul className="space-y-3">
-            {months.map((month) => {
-              const progress = month.planned ? Math.min(100, (month.hours / month.planned) * 100) : 0
-              return (
-                <li key={month.month}>
-                  <div className="flex items-center justify-between gap-3 text-[11px]">
-                    <span className="text-zinc-600 dark:text-zinc-300">{month.label}</span>
-                    <span className="tabular text-zinc-500 dark:text-zinc-400">
-                      {month.hours.toFixed(1)}h / {month.planned}h · {month.solved} solved
-                    </span>
-                  </div>
-                  <ProgressBar
-                    value={progress}
-                    tone={progress >= 100 ? 'emerald' : 'amber'}
-                    className="mt-1.5 h-1.5"
-                    label={`${month.label} study progress`}
-                  />
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </div>
-    </Card>
+    <ChartCard title="Monthly record" subtitle="Actual vs planned study hours." icon={CalendarCheck}>
+      {!months.length ? (
+        <ChartEmpty
+          title="No monthly record yet"
+          description="Monthly totals appear after the mission starts."
+        />
+      ) : (
+        <ul className="space-y-3">
+          {months.map((month) => {
+            const progress = month.planned ? Math.min(100, (month.hours / month.planned) * 100) : 0
+            return (
+              <li key={month.month}>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px]">
+                  <span className="text-zinc-600 dark:text-zinc-300">{month.label}</span>
+                  <span className="tabular text-zinc-500 dark:text-zinc-400">
+                    {month.hours.toFixed(1)}h / {month.planned}h · {month.solved} solved
+                  </span>
+                </div>
+                <ProgressBar
+                  value={progress}
+                  tone={progress >= 100 ? 'emerald' : 'amber'}
+                  className="mt-1.5 h-1.5"
+                  label={`${month.label} study progress`}
+                />
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </ChartCard>
   )
 }
 
+const ANALYTICS_TABS = [
+  { id: 'trends', label: 'Study trends' },
+  { id: 'breakdown', label: 'Study mix' },
+  { id: 'leetcode', label: 'LeetCode & streaks' },
+]
+
 export function Analytics() {
   const { summary } = useApp()
+  const [tab, setTab] = useState('trends')
+
   return (
     <div className="space-y-5 sm:space-y-6">
       <PageHeading
@@ -478,86 +513,99 @@ export function Analytics() {
         action={<Badge tone="zinc">Read-only</Badge>}
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard
-          label="Actual study"
-          value={formatDuration(summary.actualSeconds)}
-          sub={`${summary.actualHours.toFixed(1)}h of ${summary.plannedToDateHours.toFixed(1)}h planned to date`}
-          icon={Timer}
-          accent
-        />
-        <StatCard
-          label="Overall completion"
-          value={`${summary.overallPercent.toFixed(1)}%`}
-          sub={`of ${MISSION.plannedHours.toLocaleString('en-IN')}h planned`}
-          icon={BarChart3}
-        />
-        <StatCard
-          label="Full days"
-          value={`${summary.daysCompleted}`}
-          sub={`of ${summary.elapsedDays} elapsed`}
-          icon={CalendarCheck}
-        />
-        <StatCard
-          label="Problems solved"
-          value={summary.solvedTotal}
-          sub={`${summary.attemptedTotal} attempted excluded`}
-          icon={Code2}
-        />
-      </div>
+      <MetricStrip
+        items={[
+          {
+            label: 'Actual study',
+            value: formatDuration(summary.actualSeconds),
+            sub: `${summary.actualHours.toFixed(1)}h of ${summary.plannedToDateHours.toFixed(1)}h planned to date`,
+            icon: Timer,
+            accent: true,
+          },
+          {
+            label: 'Overall completion',
+            value: `${summary.overallPercent.toFixed(1)}%`,
+            sub: `of ${MISSION.plannedHours.toLocaleString('en-IN')}h planned`,
+            icon: BarChart3,
+          },
+          {
+            label: 'Full days',
+            value: summary.daysCompleted,
+            sub: `of ${summary.elapsedDays} elapsed`,
+            icon: CalendarCheck,
+          },
+          {
+            label: 'Problems solved',
+            value: summary.solvedTotal,
+            sub: `${summary.attemptedTotal} attempted excluded`,
+            icon: Code2,
+          },
+        ]}
+      />
 
-      <Card>
-        <CardHeader
-          title="Daily study hours"
+      <Tabs
+        idBase="analytics"
+        tabs={ANALYTICS_TABS}
+        value={tab}
+        onChange={setTab}
+        label="Analytics sections"
+      />
+
+      <div
+        role="tabpanel"
+        id={`analytics-panel-${tab}`}
+        aria-labelledby={`analytics-tab-${tab}`}
+        className="space-y-4"
+      >
+        {tab === 'trends' ? (
+          <>
+            <ChartCard
+              title="Daily study hours"
               subtitle="Last 14 mission days. The dashed line is the automatic 8h/10h minimum."
               icon={Timer}
               action={<Badge tone="green">Last 14 days</Badge>}
-            />
-            <div className="p-4 pt-3 sm:p-5 sm:pt-3">
+            >
               <DailyChart />
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader
+            </ChartCard>
+            <ChartCard
               title="Planned vs actual"
               subtitle="Cumulative study hours across the mission."
               icon={BarChart3}
-            />
-            <div className="p-4 pt-3 sm:p-5 sm:pt-3">
+            >
               <CumulativeChart />
-            </div>
-          </Card>
+            </ChartCard>
+          </>
+        ) : null}
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHeader
+        {tab === 'breakdown' ? (
+          <>
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              <ChartCard
                 title="Weekly study hours"
                 subtitle="Actual bars against planned hours."
                 icon={BarChart3}
-              />
-              <div className="p-4 pt-3 sm:p-5 sm:pt-3">
+              >
                 <WeeklyChart />
-              </div>
-            </Card>
-            <Card>
-              <CardHeader
-                title="LeetCode solved per week"
-                subtitle="Stacked by difficulty. Attempted is excluded."
-                icon={Code2}
-              />
-              <div className="p-4 pt-3 sm:p-5 sm:pt-3">
-                <LeetCodeChart />
-              </div>
-            </Card>
-          </div>
+              </ChartCard>
+              <CategoryChart />
+            </div>
+            <MonthlyCard />
+          </>
+        ) : null}
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <CategoryChart />
+        {tab === 'leetcode' ? (
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            <ChartCard
+              title="LeetCode solved per week"
+              subtitle="Stacked by difficulty. Attempted is excluded."
+              icon={Code2}
+            >
+              <LeetCodeChart />
+            </ChartCard>
             <StreaksCard />
           </div>
-
-          <MonthlyCard />
+        ) : null}
+      </div>
     </div>
   )
 }
